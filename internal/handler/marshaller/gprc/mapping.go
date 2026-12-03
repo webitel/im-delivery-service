@@ -47,12 +47,6 @@ func marshalPeer(p *model.Peer, viewerIss string) *impb.Peer {
 
 // marshalMessagePayload converts the domain Message model to a gRPC server event.
 func marshalMessagePayload(m *model.Message, viewerIss string) *impb.ServerEvent_MessageEvent {
-	// Map the slice of recipients from domain to PB
-	recipients := make([]*impb.Peer, 0, len(m.To))
-	for i := range m.To {
-		recipients = append(recipients, marshalPeer(&m.To[i], viewerIss))
-	}
-
 	msg := &impb.ThreadMessage{
 		Id:        m.ID.String(),
 		ThreadId:  m.ThreadID.String(),

@@ -26,10 +26,10 @@ type Peer struct {
 	// ChatName is the operator's chat display name shown to external readers
 	// (contact-service chat_display_name); empty when unset.
 	ChatName string `json:"chat_name,omitempty"`
-	IsBot       bool      `json:"is_bot"`
-	MemberID    string    `json:"member_id,omitempty"`
-	Role        int32     `json:"role,omitempty"`
-	DomainID    int       `json:"domain_id,omitempty"`
+	IsBot    bool   `json:"is_bot"`
+	MemberID string `json:"member_id,omitempty"`
+	Role     int32  `json:"role,omitempty"`
+	DomainID int    `json:"domain_id,omitempty"`
 }
 
 // IssuerWebitel is the issuer of Webitel's own users (operators) and of internal readers.

@@ -27,6 +27,9 @@ type MessageEdited struct {
 	Version   int32 `json:"version"`
 	CreatedAt int64 `json:"created_at"`
 	EditedAt  int64 `json:"edited_at"`
+	// Seq is the message's per-thread seq, unchanged by the edit, the same value
+	// its message event carried; 0 when the producer did not send it.
+	Seq int64 `json:"seq,omitempty"`
 	// UpdatesCursor is the recipient's GetUpdates cursor after this change (set by im-thread-service).
 	UpdatesCursor string `json:"updates_cursor,omitempty"`
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/webitel/im-delivery-service/internal/domain/event"
+	"github.com/webitel/im-delivery-service/internal/domain/model"
 	"github.com/webitel/im-delivery-service/internal/handler/marshaller"
 	lpmarshaller "github.com/webitel/im-delivery-service/internal/handler/marshaller/lp"
 	"github.com/webitel/im-delivery-service/internal/service"
@@ -93,7 +94,8 @@ func (h *LPHandler) Poll(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// [SERIALIZATION] Use the batch marshaller interface.
-	val, err := h.marshaller.MarshalBatch(events)
+	// [VIEWER] LP has no authentication, so its readers are treated as internal (real names).
+	val, err := h.marshaller.MarshalBatch(events, model.IssuerWebitel)
 	if err != nil {
 		h.logger.Error("LP_MARSHALL_FAILED", slog.Any("err", err))
 		http.Error(w, "internal serialization error", http.StatusInternalServerError)

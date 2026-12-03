@@ -14,9 +14,11 @@ type Marshaller struct{}
 
 func New() *Marshaller { return &Marshaller{} }
 
-func (m *Marshaller) Marshal(ev event.Eventer) (any, error) {
-	// [CACHE] Retrieve if already marshaled for this event
-	if cached := ev.GetCached(); cached != nil {
+// Marshal renders ev for a reader with issuer viewerIss.
+func (m *Marshaller) Marshal(ev event.Eventer, viewerIss string) (any, error) {
+	// [CACHE] Retrieve if already marshaled for this event and reader class
+	variant := event.CacheVariantFor(viewerIss)
+	if cached := ev.GetCached(variant); cached != nil {
 		if pb, ok := cached.(*impb.ServerEvent); ok {
 			return pb, nil
 		}
@@ -29,7 +31,7 @@ func (m *Marshaller) Marshal(ev event.Eventer) (any, error) {
 
 	switch p := ev.GetPayload().(type) {
 	case *model.Message:
-		res.Payload = marshalMessagePayload(p)
+		res.Payload = marshalMessagePayload(p, viewerIss)
 	case *model.ConnectedPayload:
 		res.Payload = &impb.ServerEvent_ConnectedEvent{ConnectedEvent: &impb.ConnectedEvent{
 			Ok:            p.Ok,
@@ -40,7 +42,7 @@ func (m *Marshaller) Marshal(ev event.Eventer) (any, error) {
 		res.Payload = &impb.ServerEvent_DisconnectedEvent{DisconnectedEvent: &impb.DisconnectedEvent{Reason: p.Reason}}
 	}
 
-	ev.SetCached(res)
+	ev.SetCached(variant, res)
 
 	return res, nil
 }

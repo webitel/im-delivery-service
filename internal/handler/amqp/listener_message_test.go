@@ -239,3 +239,43 @@ func TestOnMessageCreatedV1_NoControllerWakesNoBot(t *testing.T) {
 		t.Errorf("the human sender echo must still be delivered")
 	}
 }
+
+// An operator message must title the external recipient's push with the operator's chat
+// name, while the operator's own echo keeps the real name.
+func TestOnMessageCreatedV1_PushSenderNameFollowsChatNameRule(t *testing.T) {
+	operatorID := uuid.MustParse(ownerBotID)
+	clientID := uuid.MustParse(customerID)
+
+	peers := []model.Peer{
+		{ID: operatorID, Sub: "op", Issuer: model.IssuerWebitel, Name: "Ivan", ChatName: "Support"},
+		{ID: clientID, Sub: "client", Issuer: "portal", Name: "Client"},
+	}
+
+	raw := &payload.MessageCreatedV1{
+		MessageID: uuid.NewString(),
+		ThreadID:  uuid.NewString(),
+		DomainID:  1,
+		From:      payload.Peer{ContactID: operatorID.String(), MemberID: "op-mem"},
+		To: []payload.Recipient{
+			{ContactID: clientID.String(), MemberID: "c-mem"},
+		},
+	}
+
+	events, err := newHandler(peers).OnMessageCreatedV1(context.Background(), raw)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	got := make(map[uuid.UUID]string, len(events))
+	for _, e := range events {
+		got[e.GetUserID()] = e.GetMetadata()["sender_name"]
+	}
+
+	if got[clientID] != "Support" {
+		t.Errorf("external recipient push sender_name = %q, want %q", got[clientID], "Support")
+	}
+
+	if got[operatorID] != "Ivan" {
+		t.Errorf("operator echo sender_name = %q, want %q", got[operatorID], "Ivan")
+	}
+}

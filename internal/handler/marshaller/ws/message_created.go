@@ -42,11 +42,14 @@ type WSMessage struct {
 	Metadata    map[string]any    `json:"metadata,omitempty"`
 }
 
-// mapPeer converts internal model.Peer to the nested WSPeer structure.
-func mapPeer(p *model.Peer) *WSPeer {
+// mapPeer converts internal model.Peer to the nested WSPeer structure,
+// naming the peer as a reader with issuer viewerIss must see it.
+func mapPeer(p *model.Peer, viewerIss string) *WSPeer {
 	if p == nil {
 		return nil
 	}
+
+	name := p.DisplayNameFor(viewerIss)
 
 	return &WSPeer{
 		ID:   p.MemberID, // mapping member_id to id
@@ -54,8 +57,8 @@ func mapPeer(p *model.Peer) *WSPeer {
 		Contact: &WSContact{
 			Sub:      p.Sub,
 			Iss:      p.Issuer,
-			Name:     p.Name,
-			Username: p.Name, // Using name as username as fallback
+			Name:     name,
+			Username: name, // Using name as username as fallback
 			Type:     p.ContactType,
 			IsBot:    p.IsBot, // Assigned inside the contact object
 		},
@@ -63,12 +66,12 @@ func mapPeer(p *model.Peer) *WSPeer {
 }
 
 // mapMessage transforms the internal message domain into a WebSocket DTO.
-func mapMessage(m *model.Message) *WSMessage {
+func mapMessage(m *model.Message, viewerIss string) *WSMessage {
 	msg := &WSMessage{
 		ID:        m.ID.String(),
 		SendID:    m.SendID,
 		ThreadID:  m.ThreadID.String(),
-		Sender:    mapPeer(&m.From),
+		Sender:    mapPeer(&m.From, viewerIss),
 		To:        nil, // Kept empty as per current requirement
 		CreatedAt: m.CreatedAt,
 		EditedAt:  m.EditedAt,

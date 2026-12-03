@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -22,10 +23,31 @@ type Peer struct {
 	Sub         string    `json:"sub,omitempty"`
 	Issuer      string    `json:"issuer,omitempty"`
 	Name        string    `json:"name,omitempty"`
+	// ChatName is the operator's chat display name shown to external readers
+	// (contact-service chat_display_name); empty when unset.
+	ChatName string `json:"chat_name,omitempty"`
 	IsBot       bool      `json:"is_bot"`
 	MemberID    string    `json:"member_id,omitempty"`
 	Role        int32     `json:"role,omitempty"`
 	DomainID    int       `json:"domain_id,omitempty"`
+}
+
+// IssuerWebitel is the issuer of Webitel's own users (operators) and of internal readers.
+const IssuerWebitel = "webitel"
+
+// IsExternalViewer reports whether a reader authenticated by issuer iss is outside Webitel.
+func IsExternalViewer(iss string) bool { return iss != IssuerWebitel }
+
+// DisplayNameFor returns the name under which p must be shown to a reader with issuer viewerIss:
+// an operator (Issuer == IssuerWebitel) is shown to external readers by chat name when set,
+// everyone else (and every internal reader) sees the real name.
+// [RULE] This is the only place that decides which name a reader sees.
+func (p Peer) DisplayNameFor(viewerIss string) string {
+	if p.Issuer == IssuerWebitel && IsExternalViewer(viewerIss) {
+		return cmp.Or(p.ChatName, p.Name)
+	}
+
+	return p.Name
 }
 
 type PeerOption func(*Peer)

@@ -128,6 +128,7 @@ func (e *ContactEnricher) toPeer(c *contactv1.Contact) model.Peer {
 		Type:        e.parseType(c.GetType()),
 		ContactType: c.GetType(),
 		Name:        name,
+		ChatName:    c.GetChatDisplayName(),
 		Sub:         c.GetSubject(),
 		Issuer:      c.GetIssId(),
 		IsBot:       c.GetIsBot(),

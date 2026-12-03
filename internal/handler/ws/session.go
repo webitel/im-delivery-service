@@ -109,5 +109,5 @@ func (h *WSHandler) initSession(c *websocket.Conn, auth *model.AuthContact) {
 
 	go h.readPump(c, uid, cid)
 
-	h.writePump(sessionCtx, c, sub, log)
+	h.writePump(sessionCtx, c, sub, auth.Iss, log)
 }

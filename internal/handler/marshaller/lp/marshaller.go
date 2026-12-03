@@ -25,11 +25,12 @@ type Marshaller struct{}
 
 func New() *Marshaller { return &Marshaller{} }
 
-// Marshal returns a single LPEvent.
+// Marshal returns a single LPEvent rendered for a reader with issuer viewerIss.
 // Note: We return the structure itself here to make MarshalBatch more efficient.
-func (m *Marshaller) Marshal(ev event.Eventer) (any, error) {
-	// [PERFORMANCE] Check for cached LPEvent structure
-	if cached := ev.GetCached(); cached != nil {
+func (m *Marshaller) Marshal(ev event.Eventer, viewerIss string) (any, error) {
+	// [PERFORMANCE] Check for cached LPEvent structure of this reader class
+	variant := event.CacheVariantFor(viewerIss)
+	if cached := ev.GetCached(variant); cached != nil {
 		if lp, ok := cached.(LPEvent); ok {
 			return lp, nil
 		}
@@ -37,7 +38,7 @@ func (m *Marshaller) Marshal(ev event.Eventer) (any, error) {
 
 	lp := LPEvent{
 		ID:      ev.GetID(),
-		Payload: ev.GetPayload(),
+		Payload: viewPayload(ev.GetPayload(), viewerIss),
 	}
 
 	// [STRATEGY] Map domain types to LP type strings
@@ -53,19 +54,19 @@ func (m *Marshaller) Marshal(ev event.Eventer) (any, error) {
 	}
 
 	// [CACHE] Store the structure for reuse in batches
-	ev.SetCached(lp)
+	ev.SetCached(variant, lp)
 
 	return lp, nil
 }
 
 // MarshalBatch handles the collection of events and returns final JSON bytes.
-func (m *Marshaller) MarshalBatch(events []event.Eventer) (any, error) {
+func (m *Marshaller) MarshalBatch(events []event.Eventer, viewerIss string) (any, error) {
 	res := Response{
 		Events: make([]LPEvent, 0, len(events)),
 	}
 
 	for _, ev := range events {
-		val, err := m.Marshal(ev)
+		val, err := m.Marshal(ev, viewerIss)
 		if err != nil {
 			continue
 		}
@@ -78,4 +79,45 @@ func (m *Marshaller) MarshalBatch(events []event.Eventer) (any, error) {
 
 	// [SERIALIZATION] Final batch conversion to JSON
 	return json.Marshal(res)
+}
+
+// viewPayload returns a per-reader copy of payloads that carry peer names.
+// The original payload is shared by every connection and must never be mutated.
+func viewPayload(payload any, viewerIss string) any {
+	switch p := payload.(type) {
+	case *model.Message:
+		cp := *p
+		cp.From = viewPeer(p.From, viewerIss)
+		cp.To = viewPeers(p.To, viewerIss)
+
+		return &cp
+	case *model.Thread:
+		cp := *p
+		cp.Members = viewPeers(p.Members, viewerIss)
+
+		return &cp
+	default:
+		return payload
+	}
+}
+
+func viewPeers(peers []model.Peer, viewerIss string) []model.Peer {
+	if peers == nil {
+		return nil
+	}
+
+	res := make([]model.Peer, len(peers))
+	for i := range peers {
+		res[i] = viewPeer(peers[i], viewerIss)
+	}
+
+	return res
+}
+
+// viewPeer returns p as reader viewerIss must see it; chat_name never leaves the service raw.
+func viewPeer(p model.Peer, viewerIss string) model.Peer {
+	p.Name = p.DisplayNameFor(viewerIss)
+	p.ChatName = ""
+
+	return p
 }

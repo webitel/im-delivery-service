@@ -19,11 +19,11 @@ type WSMessageEdited struct {
 	UpdatesCursor string `json:"updates_cursor,omitempty"`
 }
 
-func mapMessageEdited(m *model.MessageEdited) *WSMessageEdited {
+func mapMessageEdited(m *model.MessageEdited, viewerIss string) *WSMessageEdited {
 	return &WSMessageEdited{
 		ID:        m.ID.String(),
 		ThreadID:  m.ThreadID.String(),
-		EditedBy:  mapPeer(&m.EditedBy),
+		EditedBy:  mapPeer(&m.EditedBy, viewerIss),
 		Body:      m.Text,
 		Type:      m.Type,
 		Version:   m.Version,

@@ -37,10 +37,57 @@ type Peer struct {
 	Issuer      string    `json:"issuer,omitempty"`
 	Name        string    `json:"name,omitempty"`
 	Username    string    `json:"username,omitempty"`
-	IsBot       bool      `json:"is_bot"`
-	MemberID    string    `json:"member_id,omitempty"`
-	Role        int32     `json:"role,omitempty"`
-	DomainID    int       `json:"domain_id,omitempty"`
+	// ChatName is the operator's chat display name shown to external readers
+	// (contact-service chat_display_name); empty when unset.
+	ChatName string `json:"chat_name,omitempty"`
+	IsBot    bool   `json:"is_bot"`
+	MemberID string `json:"member_id,omitempty"`
+	Role     int32  `json:"role,omitempty"`
+	DomainID int    `json:"domain_id,omitempty"`
+}
+
+// IssuerWebitel is the issuer of Webitel's own users (operators) and of internal readers.
+const IssuerWebitel = "webitel"
+
+// IsExternalViewer reports whether a reader authenticated by issuer iss is outside Webitel.
+func IsExternalViewer(iss string) bool { return iss != IssuerWebitel }
+
+// Viewer is the reader an event is rendered for: its contact id (per-viewer
+// fields such as a reaction's reacted_by_me) and its issuer (which name of an
+// operator it may see). The zero Viewer is an external reader with no id.
+type Viewer struct {
+	ContactID uuid.UUID
+	Iss       string
+}
+
+// DisplayNameFor returns the name under which p must be shown to a reader with issuer viewerIss:
+// an operator (Issuer == IssuerWebitel) is shown to external readers by chat name when set,
+// everyone else (and every internal reader) sees the real name.
+// [RULE] This is the only place that decides which name a reader sees.
+func (p Peer) DisplayNameFor(viewerIss string) string {
+	if p.showsChatNameTo(viewerIss) {
+		return p.ChatName
+	}
+
+	return p.Name
+}
+
+// ViewFor returns a copy of p as a reader with issuer viewerIss must see it. When the
+// chat name applies it replaces both the name and the username, so the operator's real
+// identity does not leak through the login. ChatName itself never leaves the service raw.
+func (p Peer) ViewFor(viewerIss string) Peer {
+	if p.showsChatNameTo(viewerIss) {
+		p.Name = p.ChatName
+		p.Username = p.ChatName
+	}
+
+	p.ChatName = ""
+
+	return p
+}
+
+func (p Peer) showsChatNameTo(viewerIss string) bool {
+	return p.ChatName != "" && p.Issuer == IssuerWebitel && IsExternalViewer(viewerIss)
 }
 
 type PeerOption func(*Peer)

@@ -9,6 +9,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/webitel/im-delivery-service/internal/domain/event"
+	"github.com/webitel/im-delivery-service/internal/domain/model"
 	"github.com/webitel/im-delivery-service/internal/domain/registry"
 )
 
@@ -77,7 +78,7 @@ func (h *WSHandler) readPump(conn *websocket.Conn, uid, cid uuid.UUID, domainID 
 }
 
 // [WRITE_PUMP] Outbound event stream.
-func (h *WSHandler) writePump(ctx context.Context, c *websocket.Conn, viewer uuid.UUID, sub registry.Connector, log *slog.Logger) {
+func (h *WSHandler) writePump(ctx context.Context, c *websocket.Conn, viewer model.Viewer, sub registry.Connector, log *slog.Logger) {
 	t := time.NewTicker(pingPeriod)
 	defer t.Stop()
 

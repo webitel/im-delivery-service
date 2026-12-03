@@ -4,7 +4,31 @@ import (
 	"sync/atomic"
 
 	"github.com/google/uuid"
+
+	"github.com/webitel/im-delivery-service/internal/domain/model"
 )
+
+// CacheVariant selects which per-reader rendering of an event is cached.
+type CacheVariant uint8
+
+const (
+	CacheInternal CacheVariant = iota // reader inside Webitel (iss == webitel)
+	CacheExternal                     // any other reader
+	cacheVariants
+)
+
+// CacheVariantFor maps a reader's issuer to its cache variant.
+func CacheVariantFor(viewerIss string) CacheVariant {
+	if model.IsExternalViewer(viewerIss) {
+		return CacheExternal
+	}
+
+	return CacheInternal
+}
+
+// cacheSlot gives atomic.Value one fixed concrete type: different transports
+// cache different types ([]byte, *impb.ServerEvent, LPEvent) on the same event.
+type cacheSlot struct{ val any }
 
 // [ENVELOPE] Generic event container. Exported for JSON persistence.
 type Envelope[T any] struct {
@@ -20,8 +44,8 @@ type Envelope[T any] struct {
 	OccurredAt int64             `json:"occurred_at"`
 	TraceID    string            `json:"-"`
 
-	// [INTERNAL_CACHE] Temporary storage for transport-level data.
-	cached atomic.Value `json:"-"`
+	// [INTERNAL_CACHE] Transport-level renderings, one per reader class (internal / external).
+	cached [cacheVariants]atomic.Value `json:"-"`
 }
 
 func (e *Envelope[T]) GetID() string                  { return e.ID.String() }
@@ -34,5 +58,26 @@ func (e *Envelope[T]) GetMetadata() map[string]string { return e.Metadata }
 func (e *Envelope[T]) IsEcho() bool                   { return e.Echo }
 func (e *Envelope[T]) GetOccurredAt() int64           { return e.OccurredAt }
 func (e *Envelope[T]) IsPushable() bool               { return e.CanPush }
-func (e *Envelope[T]) GetCached() any                 { return e.cached.Load() }
-func (e *Envelope[T]) SetCached(v any)                { e.cached.Store(v) }
+
+// GetCached returns the rendering cached for reader class v, or nil.
+func (e *Envelope[T]) GetCached(v CacheVariant) any {
+	if v >= cacheVariants {
+		return nil
+	}
+
+	s, ok := e.cached[v].Load().(cacheSlot)
+	if !ok {
+		return nil
+	}
+
+	return s.val
+}
+
+// SetCached stores the rendering for reader class v.
+func (e *Envelope[T]) SetCached(v CacheVariant, val any) {
+	if v >= cacheVariants {
+		return
+	}
+
+	e.cached[v].Store(cacheSlot{val: val})
+}

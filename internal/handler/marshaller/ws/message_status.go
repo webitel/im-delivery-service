@@ -23,11 +23,11 @@ type WSStatusError struct {
 	Message string `json:"message"`
 }
 
-func mapMessageStatus(m *model.MessageStatusUpdate) *WSMessageStatus {
+func mapMessageStatus(m *model.MessageStatusUpdate, viewerIss string) *WSMessageStatus {
 	return &WSMessageStatus{
 		ThreadID:      m.ThreadID.String(),
 		Status:        m.Status,
-		Member:        mapPeer(m.Member),
+		Member:        mapPeer(m.Member, viewerIss),
 		MessageID:     m.FailedMessageID(),
 		UpToSeq:       m.UpToSeq,
 		UnreadCount:   m.UnreadCount,

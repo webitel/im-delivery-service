@@ -13,7 +13,7 @@ import (
 func TestMarshal_Resync(t *testing.T) {
 	ev := event.NewSystemEvent(uuid.New(), event.Resync, &model.ResyncPayload{})
 
-	got, err := New().Marshal(ev, uuid.Nil)
+	got, err := New().Marshal(ev, model.Viewer{})
 	if err != nil {
 		t.Fatal(err)
 	}

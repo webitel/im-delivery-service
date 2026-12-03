@@ -14,7 +14,7 @@ import (
 func TestMarshal_Resync(t *testing.T) {
 	ev := event.NewSystemEvent(uuid.New(), event.Resync, &model.ResyncPayload{})
 
-	data, err := New().Marshal(ev, uuid.Nil)
+	data, err := New().Marshal(ev, model.Viewer{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestMarshal_Resync(t *testing.T) {
 
 // The WS message carries seq and updates_cursor next to the content.
 func TestMapMessage_SeqAndCursor(t *testing.T) {
-	data, err := json.Marshal(mapMessage(&model.Message{ID: uuid.New(), Seq: 7, UpdatesCursor: "99.1"}))
+	data, err := json.Marshal(mapMessage(&model.Message{ID: uuid.New(), Seq: 7, UpdatesCursor: "99.1"}, model.IssuerWebitel))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestMapMessageStatus_MemberAndError(t *testing.T) {
 		ThreadID: uuid.New(), Status: "failed", MessageIDs: []uuid.UUID{uuid.New()},
 		Member: &model.Peer{MemberID: "m-1", Role: 3, Sub: "3", Name: "Admin"},
 		Error:  map[string]any{"code": "recipient_blocked", "message": "Recipient is unavailable"},
-	}))
+	}, model.IssuerWebitel))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,12 +89,12 @@ func TestMapMessageStatus_MemberAndError(t *testing.T) {
 func TestMapMessageStatus_UnreadCount(t *testing.T) {
 	zero := int64(0)
 
-	read, err := json.Marshal(mapMessageStatus(&model.MessageStatusUpdate{Status: "read", UpToSeq: 121, UnreadCount: &zero}))
+	read, err := json.Marshal(mapMessageStatus(&model.MessageStatusUpdate{Status: "read", UpToSeq: 121, UnreadCount: &zero}, model.IssuerWebitel))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	delivered, err := json.Marshal(mapMessageStatus(&model.MessageStatusUpdate{Status: "delivered", UpToSeq: 121}))
+	delivered, err := json.Marshal(mapMessageStatus(&model.MessageStatusUpdate{Status: "delivered", UpToSeq: 121}, model.IssuerWebitel))
 	if err != nil {
 		t.Fatal(err)
 	}

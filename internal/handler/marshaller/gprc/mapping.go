@@ -22,8 +22,9 @@ func mapPriority(p event.EventPriority) impb.EventPriority {
 	}
 }
 
-// marshalPeer converts a single domain Peer to a Protobuf Peer.
-func marshalPeer(p *model.Peer) *impb.Peer {
+// marshalPeer converts a single domain Peer to a Protobuf Peer, named as a reader
+// with issuer viewerIss must see it.
+func marshalPeer(p *model.Peer, viewerIss string) *impb.Peer {
 	if p == nil {
 		return nil
 	}
@@ -40,7 +41,7 @@ func marshalPeer(p *model.Peer) *impb.Peer {
 	}
 
 	if p.IsEnriched() {
-		res.Identity = &impb.Identity{Issuer: p.Issuer, Name: p.Name}
+		res.Identity = &impb.Identity{Issuer: p.Issuer, Name: p.DisplayNameFor(viewerIss)}
 	}
 
 	return res
@@ -101,12 +102,12 @@ func marshalForwardOrigin(f *model.ForwardOrigin) *impb.ForwardOrigin {
 	return origin
 }
 
-func marshalMessageDeletedPayload(m *model.MessageDeleted) *impb.ServerEvent_MessageDeletedEvent {
+func marshalMessageDeletedPayload(m *model.MessageDeleted, viewerIss string) *impb.ServerEvent_MessageDeletedEvent {
 	return &impb.ServerEvent_MessageDeletedEvent{
 		MessageDeletedEvent: &impb.MessageDeletedEvent{
 			Id:        m.ID.String(),
 			ThreadId:  m.ThreadID.String(),
-			DeletedBy: marshalPeer(&m.DeletedBy),
+			DeletedBy: marshalPeer(&m.DeletedBy, viewerIss),
 			DeletedAt: m.DeletedAt,
 
 			UpdatesCursor: m.UpdatesCursor,
@@ -123,12 +124,12 @@ func uuidOrEmpty(id *uuid.UUID) string {
 	return id.String()
 }
 
-func marshalMessageReactionPayload(m *model.MessageReaction) *impb.ServerEvent_MessageReactionEvent {
+func marshalMessageReactionPayload(m *model.MessageReaction, viewerIss string) *impb.ServerEvent_MessageReactionEvent {
 	return &impb.ServerEvent_MessageReactionEvent{
 		MessageReactionEvent: &impb.MessageReactionEvent{
 			MessageId: m.ID.String(),
 			ThreadId:  m.ThreadID.String(),
-			Reactor:   marshalPeer(&m.Reactor),
+			Reactor:   marshalPeer(&m.Reactor, viewerIss),
 			Emoji:     m.Emoji,
 			Removed:   m.Removed,
 			ReactedAt: m.ReactedAt,
@@ -140,7 +141,7 @@ func marshalMessageReactionPayload(m *model.MessageReaction) *impb.ServerEvent_M
 }
 
 // marshalMessageStatusPayload converts the domain MessageStatusUpdate to a gRPC MessageStatusEvent.
-func marshalMessageStatusPayload(m *model.MessageStatusUpdate) *impb.ServerEvent_MessageStatusEvent {
+func marshalMessageStatusPayload(m *model.MessageStatusUpdate, viewerIss string) *impb.ServerEvent_MessageStatusEvent {
 	statusMap := map[string]impb.MessageDeliveryStatus{
 		"delivered": impb.MessageDeliveryStatus_MESSAGE_DELIVERY_STATUS_DELIVERED,
 		"read":      impb.MessageDeliveryStatus_MESSAGE_DELIVERY_STATUS_READ,
@@ -155,7 +156,7 @@ func marshalMessageStatusPayload(m *model.MessageStatusUpdate) *impb.ServerEvent
 	return &impb.ServerEvent_MessageStatusEvent{
 		MessageStatusEvent: &impb.MessageStatusEvent{
 			ThreadId:      m.ThreadID.String(),
-			Member:        marshalPeer(m.Member),
+			Member:        marshalPeer(m.Member, viewerIss),
 			MessageId:     m.FailedMessageID(),
 			Status:        status,
 			Via:           m.Via,
@@ -196,12 +197,12 @@ func marshalMessageType(name string) impb.MessageType {
 }
 
 // marshalMessageEditedPayload converts an edit to a gRPC server event.
-func marshalMessageEditedPayload(m *model.MessageEdited) *impb.ServerEvent_MessageEditedEvent {
+func marshalMessageEditedPayload(m *model.MessageEdited, viewerIss string) *impb.ServerEvent_MessageEditedEvent {
 	return &impb.ServerEvent_MessageEditedEvent{
 		MessageEditedEvent: &impb.MessageEditedEvent{
 			Id:        m.ID.String(),
 			ThreadId:  m.ThreadID.String(),
-			EditedBy:  marshalPeer(&m.EditedBy),
+			EditedBy:  marshalPeer(&m.EditedBy, viewerIss),
 			Text:      m.Text,
 			Type:      marshalMessageType(m.Type),
 			CreatedAt: m.CreatedAt,
@@ -227,20 +228,14 @@ func marshalMemberChangedPayload(m *model.MemberEvent) *impb.ServerEvent_MemberC
 	}
 }
 
-func marshalMessagePayload(m *model.Message) *impb.ServerEvent_MessageEvent {
-	// Map the slice of recipients from domain to PB
-	recipients := make([]*impb.Peer, 0, len(m.To))
-	for i := range m.To {
-		recipients = append(recipients, marshalPeer(&m.To[i]))
-	}
-
+func marshalMessagePayload(m *model.Message, viewerIss string) *impb.ServerEvent_MessageEvent {
 	msg := &impb.ThreadMessage{
 		Id:        m.ID.String(),
 		ThreadId:  m.ThreadID.String(),
 		Text:      m.Text,
 		CreatedAt: m.CreatedAt,
 		EditedAt:  m.EditedAt,
-		From:      marshalPeer(&m.From),
+		From:      marshalPeer(&m.From, viewerIss),
 		ReplyTo:   marshalReplyTo(m.ReplyTo),
 
 		ForwardOrigin: marshalForwardOrigin(m.ForwardOrigin),

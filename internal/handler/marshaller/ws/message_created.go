@@ -63,14 +63,14 @@ type WSReplyTo struct {
 	IsDeleted         bool    `json:"is_deleted,omitempty"`
 }
 
-func mapReplyTo(r *model.ReplyTo) *WSReplyTo {
+func mapReplyTo(r *model.ReplyTo, viewerIss string) *WSReplyTo {
 	if r == nil {
 		return nil
 	}
 
 	return &WSReplyTo{
 		MessageID:         r.MessageID.String(),
-		Sender:            mapPeer(r.Sender),
+		Sender:            mapPeer(r.Sender, viewerIss),
 		SenderID:          r.SenderID.String(),
 		Type:              r.Type,
 		Body:              r.Body,
@@ -83,11 +83,15 @@ func mapReplyTo(r *model.ReplyTo) *WSReplyTo {
 	}
 }
 
-// mapPeer converts internal model.Peer to the nested WSPeer structure.
-func mapPeer(p *model.Peer) *WSPeer {
+// mapPeer converts internal model.Peer to the nested WSPeer structure,
+// naming the peer as a reader with issuer viewerIss must see it.
+func mapPeer(p *model.Peer, viewerIss string) *WSPeer {
 	if p == nil {
 		return nil
 	}
+
+	v := p.ViewFor(viewerIss)
+	p = &v
 
 	return &WSPeer{
 		ID:   p.MemberID, // mapping member_id to id
@@ -104,12 +108,12 @@ func mapPeer(p *model.Peer) *WSPeer {
 }
 
 // mapMessage transforms the internal message domain into a WebSocket DTO.
-func mapMessage(m *model.Message) *WSMessage {
+func mapMessage(m *model.Message, viewerIss string) *WSMessage {
 	msg := &WSMessage{
 		ID:        m.ID.String(),
 		SendID:    m.SendID,
 		ThreadID:  m.ThreadID.String(),
-		Sender:    mapPeer(&m.From),
+		Sender:    mapPeer(&m.From, viewerIss),
 		To:        nil, // Kept empty as per current requirement
 		CreatedAt: m.CreatedAt,
 		EditedAt:  m.EditedAt,
@@ -119,7 +123,7 @@ func mapMessage(m *model.Message) *WSMessage {
 		Location:  m.Location,
 		Metadata:  m.Metadata,
 		System:    m.System,
-		ReplyTo:   mapReplyTo(m.ReplyTo),
+		ReplyTo:   mapReplyTo(m.ReplyTo, viewerIss),
 
 		ForwardOrigin: m.ForwardOrigin,
 		Seq:           m.Seq,

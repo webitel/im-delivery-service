@@ -17,11 +17,11 @@ type WSMessageDeleted struct {
 	ReplacedBy    string `json:"replaced_by,omitempty"`
 }
 
-func mapMessageDeleted(m *model.MessageDeleted) *WSMessageDeleted {
+func mapMessageDeleted(m *model.MessageDeleted, viewerIss string) *WSMessageDeleted {
 	out := &WSMessageDeleted{
 		ID:        m.ID.String(),
 		ThreadID:  m.ThreadID.String(),
-		DeletedBy: mapPeer(&m.DeletedBy),
+		DeletedBy: mapPeer(&m.DeletedBy, viewerIss),
 		CreatedAt: m.CreatedAt,
 		DeletedAt: m.DeletedAt,
 

@@ -34,7 +34,7 @@ func TestMarshal_InteractiveCallbackEvent(t *testing.T) {
 		UpdatesCursor: "42",
 	}
 
-	data, err := New().Marshal(event.NewInteractiveCallbackEvent(cb), uuid.Nil)
+	data, err := New().Marshal(event.NewInteractiveCallbackEvent(cb), model.Viewer{})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

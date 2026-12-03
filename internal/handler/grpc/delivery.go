@@ -59,6 +59,9 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 		return status.Error(codes.InvalidArgument, "invalid user id format")
 	}
 
+	// [VIEWER] The reader this stream renders events for: its id and its issuer.
+	viewer := model.Viewer{ContactID: userID, Iss: auth.Iss}
+
 	// Create a stream-scoped logger to track this specific connection
 	l := d.logger.With(
 		slog.String("user_id", userID.String()),
@@ -106,7 +109,7 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 	)
 
 	// [MARSHALING]
-	val, err := d.marshaller.Marshal(welcomeEv, userID)
+	val, err := d.marshaller.Marshal(welcomeEv, viewer)
 	if err != nil {
 		l.Error("[STREAM] handshake mapping failed", slog.Any("err", err))
 
@@ -152,7 +155,7 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 				)
 
 				// [MARSHALL & ASSERT]
-				if val, err := d.marshaller.Marshal(terminationEv, userID); err == nil {
+				if val, err := d.marshaller.Marshal(terminationEv, viewer); err == nil {
 					if pb, ok := val.(*impb.ServerEvent); ok {
 						_ = stream.Send(pb)
 					}
@@ -164,7 +167,7 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 			// [TRANSMIT_OVER_HTTP2]
 			// Serialize and push the event into the gRPC transmit buffer.
 			// gRPC handles internal flow control and HTTP/2 framing.
-			val, err := d.marshaller.Marshal(ev, userID)
+			val, err := d.marshaller.Marshal(ev, viewer)
 			if err != nil {
 				l.Error("[STREAM] marshaling error", slog.Any("err", err))
 

@@ -13,11 +13,11 @@ import (
 func TestMapMessageDeleted_ReplacedBy(t *testing.T) {
 	replacement := uuid.New()
 
-	if got := mapMessageDeleted(&model.MessageDeleted{ID: uuid.New()}).ReplacedBy; got != "" {
+	if got := mapMessageDeleted(&model.MessageDeleted{ID: uuid.New()}, model.IssuerWebitel).ReplacedBy; got != "" {
 		t.Errorf("plain delete: replaced_by = %q, want empty", got)
 	}
 
-	if got := mapMessageDeleted(&model.MessageDeleted{ID: uuid.New(), ReplacedBy: &replacement}).ReplacedBy; got != replacement.String() {
+	if got := mapMessageDeleted(&model.MessageDeleted{ID: uuid.New(), ReplacedBy: &replacement}, model.IssuerWebitel).ReplacedBy; got != replacement.String() {
 		t.Errorf("retry: replaced_by = %q, want %q", got, replacement.String())
 	}
 }
@@ -27,7 +27,7 @@ func TestMapMessageDeleted_ReplacedBy(t *testing.T) {
 func deletedEventJSON(t *testing.T, m *model.MessageDeleted) map[string]json.RawMessage {
 	t.Helper()
 
-	data, err := New().Marshal(event.NewMessageDeletedEvent(m, uuid.New()), uuid.Nil)
+	data, err := New().Marshal(event.NewMessageDeletedEvent(m, uuid.New()), model.Viewer{})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

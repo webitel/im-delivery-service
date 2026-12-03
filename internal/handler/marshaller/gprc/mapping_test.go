@@ -54,12 +54,12 @@ func TestMarshalMemberChangedPayload(t *testing.T) {
 func TestMarshalMessageStatusPayload_MessageIDOnlyForFailures(t *testing.T) {
 	msg := uuid.New()
 
-	read := marshalMessageStatusPayload(&model.MessageStatusUpdate{Status: "read", UpToSeq: 1, MessageIDs: []uuid.UUID{msg}}).MessageStatusEvent
+	read := marshalMessageStatusPayload(&model.MessageStatusUpdate{Status: "read", UpToSeq: 1, MessageIDs: []uuid.UUID{msg}}, model.IssuerWebitel).MessageStatusEvent
 	if read.GetMessageId() != "" || read.GetUpToSeq() != 1 {
 		t.Fatalf("read: message_id=%q up_to_seq=%d, want empty and 1", read.GetMessageId(), read.GetUpToSeq())
 	}
 
-	failed := marshalMessageStatusPayload(&model.MessageStatusUpdate{Status: "failed", MessageIDs: []uuid.UUID{msg}}).MessageStatusEvent
+	failed := marshalMessageStatusPayload(&model.MessageStatusUpdate{Status: "failed", MessageIDs: []uuid.UUID{msg}}, model.IssuerWebitel).MessageStatusEvent
 	if failed.GetMessageId() != msg.String() {
 		t.Fatalf("failed: message_id=%q, want %s", failed.GetMessageId(), msg)
 	}
@@ -83,7 +83,7 @@ func TestMarshalMessageDeletedPayload_ReplacedBy(t *testing.T) {
 				ID:         uuid.New(),
 				ThreadID:   uuid.New(),
 				ReplacedBy: tt.replacedBy,
-			}).MessageDeletedEvent.GetReplacedBy()
+			}, model.IssuerWebitel).MessageDeletedEvent.GetReplacedBy()
 
 			if got != tt.want {
 				t.Errorf("replaced_by = %q, want %q", got, tt.want)
@@ -112,7 +112,7 @@ func TestMarshal_MessageDeleted_ReplacedBy(t *testing.T) {
 				ID: uuid.New(), ThreadID: uuid.New(), ReplacedBy: tt.replacedBy,
 			}, uuid.New())
 
-			out, err := New().Marshal(ev, uuid.Nil)
+			out, err := New().Marshal(ev, model.Viewer{})
 			if err != nil {
 				t.Fatalf("marshal: %v", err)
 			}
@@ -144,7 +144,7 @@ func TestMarshal_MessageEdited_Seq(t *testing.T) {
 		ID: uuid.New(), ThreadID: uuid.New(), Text: "synthetic", Version: 2, Seq: 7,
 	}, uuid.New())
 
-	out, err := New().Marshal(ev, uuid.Nil)
+	out, err := New().Marshal(ev, model.Viewer{})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

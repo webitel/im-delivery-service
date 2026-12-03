@@ -146,11 +146,23 @@ func (h *MessageHandler) OnMessageCreatedV1(ctx context.Context, raw *payload.Me
 
 		// Create the event envelope.
 		// Note: The first event (i=0) in the Dispatcher will be published to RabbitMQ.
-		events = append(events, event.NewMessageEvent(
+		ev := event.NewMessageEvent(
 			&msg,
 			targetID,
 			event.WithEcho[*model.Message](isEcho),
-		))
+		)
+
+		// [PUSH_NAME] The recipient's push shows the sender as that recipient must see it
+		// (operator chat name for external recipients); the sender's own echo keeps the real name.
+		if !isEcho {
+			if p, ok := peerMap[targetID]; ok {
+				if name := msg.From.DisplayNameFor(p.Issuer); name != "" {
+					ev.GetMetadata()["sender_name"] = name
+				}
+			}
+		}
+
+		events = append(events, ev)
 	}
 
 	return events, nil

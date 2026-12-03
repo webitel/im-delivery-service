@@ -13,11 +13,11 @@ type WSTyping struct {
 }
 
 // mapTyping transforms the internal typing domain into a WebSocket DTO.
-func mapTyping(t *model.Typing) *WSTyping {
+func mapTyping(t *model.Typing, viewerIss string) *WSTyping {
 	return &WSTyping{
 		ThreadID:    t.ThreadID,
 		TimeoutMs:   t.TimeoutMs,
-		From:        mapPeer(&t.From),
+		From:        mapPeer(&t.From, viewerIss),
 		PreviewText: t.PreviewText,
 	}
 }

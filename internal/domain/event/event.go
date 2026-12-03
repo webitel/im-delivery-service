@@ -13,8 +13,8 @@ type Eventer interface {
 	GetPayload() any
 	IsEcho() bool
 	GetMetadata() map[string]string
-	GetCached() any
-	SetCached(any)
+	GetCached(CacheVariant) any
+	SetCached(CacheVariant, any)
 }
 
 // [ROUTABLE] Enables message bus (AMQP) routing via specific keys.

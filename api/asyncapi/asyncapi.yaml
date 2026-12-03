@@ -404,6 +404,10 @@ components:
           type: integer
           format: int32
           description: "Edit version; ignore an event older than the one applied"
+        seq:
+          type: integer
+          format: int64
+          description: "Per-thread seq of the edited message, unchanged by the edit; absent means unknown, keep the seq you hold"
         created_at: { type: integer, format: int64 }
         edited_at: { type: integer, format: int64 }
         metadata:

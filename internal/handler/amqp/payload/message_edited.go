@@ -14,6 +14,7 @@ type MessageEditedV1 struct {
 	Body       string         `json:"body"`
 	Type       string         `json:"type"`
 	Version    int32          `json:"version"`
+	Seq        int64          `json:"seq"`
 	CreatedAt  string         `json:"created_at"`
 	OccurredAt string         `json:"occurred_at"`
 	Metadata   map[string]any `json:"metadata,omitempty"`
@@ -37,6 +38,7 @@ func (d *MessageEditedV1) ToDomain() *model.MessageEdited {
 		Type:      d.Type,
 		Metadata:  d.Metadata,
 		Version:   d.Version,
+		Seq:       d.Seq,
 		CreatedAt: createdAt,
 		EditedAt:  editedAt,
 

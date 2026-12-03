@@ -473,24 +473,30 @@
                         "description": "Edit version; ignore an event older than the one applied",
                         "x-parser-schema-id": "<anonymous-schema-67>"
                       },
-                      "created_at": {
+                      "seq": {
                         "type": "integer",
                         "format": "int64",
+                        "description": "Per-thread seq of the edited message, unchanged by the edit; absent means unknown, keep the seq you hold",
                         "x-parser-schema-id": "<anonymous-schema-68>"
                       },
-                      "edited_at": {
+                      "created_at": {
                         "type": "integer",
                         "format": "int64",
                         "x-parser-schema-id": "<anonymous-schema-69>"
                       },
+                      "edited_at": {
+                        "type": "integer",
+                        "format": "int64",
+                        "x-parser-schema-id": "<anonymous-schema-70>"
+                      },
                       "metadata": {
                         "type": "object",
                         "additionalProperties": true,
-                        "x-parser-schema-id": "<anonymous-schema-70>"
+                        "x-parser-schema-id": "<anonymous-schema-71>"
                       },
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-71>"
+                        "x-parser-schema-id": "<anonymous-schema-72>"
                       }
                     },
                     "x-parser-schema-id": "WSMessageEdited"
@@ -502,27 +508,27 @@
                       "id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-72>"
+                        "x-parser-schema-id": "<anonymous-schema-73>"
                       },
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-73>"
+                        "x-parser-schema-id": "<anonymous-schema-74>"
                       },
                       "deleted_by": "$ref:$.channels.ws.messages.ServerEvent.payload.properties.payload.properties.message_event.properties.sender",
                       "created_at": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-74>"
+                        "x-parser-schema-id": "<anonymous-schema-75>"
                       },
                       "deleted_at": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-75>"
+                        "x-parser-schema-id": "<anonymous-schema-76>"
                       },
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-76>"
+                        "x-parser-schema-id": "<anonymous-schema-77>"
                       }
                     },
                     "x-parser-schema-id": "WSMessageDeleted"
@@ -534,7 +540,7 @@
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-77>"
+                        "x-parser-schema-id": "<anonymous-schema-78>"
                       },
                       "status": {
                         "type": "string",
@@ -544,25 +550,25 @@
                           "read",
                           "failed"
                         ],
-                        "x-parser-schema-id": "<anonymous-schema-78>"
+                        "x-parser-schema-id": "<anonymous-schema-79>"
                       },
                       "member": "$ref:$.channels.ws.messages.ServerEvent.payload.properties.payload.properties.message_event.properties.sender",
                       "message_id": {
                         "type": "string",
                         "format": "uuid",
                         "description": "Failed message; set only when status is failed",
-                        "x-parser-schema-id": "<anonymous-schema-79>"
+                        "x-parser-schema-id": "<anonymous-schema-80>"
                       },
                       "up_to_seq": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-80>"
+                        "x-parser-schema-id": "<anonymous-schema-81>"
                       },
                       "unread_count": {
                         "type": "integer",
                         "format": "int64",
                         "description": "Reader's unread count after a read; absent otherwise",
-                        "x-parser-schema-id": "<anonymous-schema-81>"
+                        "x-parser-schema-id": "<anonymous-schema-82>"
                       },
                       "via": {
                         "type": "string",
@@ -573,7 +579,7 @@
                           "provider",
                           "bot"
                         ],
-                        "x-parser-schema-id": "<anonymous-schema-82>"
+                        "x-parser-schema-id": "<anonymous-schema-83>"
                       },
                       "error": {
                         "type": "object",
@@ -581,11 +587,11 @@
                         "properties": {
                           "code": {
                             "type": "string",
-                            "x-parser-schema-id": "<anonymous-schema-83>"
+                            "x-parser-schema-id": "<anonymous-schema-84>"
                           },
                           "message": {
                             "type": "string",
-                            "x-parser-schema-id": "<anonymous-schema-84>"
+                            "x-parser-schema-id": "<anonymous-schema-85>"
                           }
                         },
                         "x-parser-schema-id": "WSStatusError"
@@ -593,11 +599,11 @@
                       "occurred_at": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-85>"
+                        "x-parser-schema-id": "<anonymous-schema-86>"
                       },
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-86>"
+                        "x-parser-schema-id": "<anonymous-schema-87>"
                       }
                     },
                     "x-parser-schema-id": "WSMessageStatus"
@@ -614,12 +620,12 @@
                       "message_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-87>"
+                        "x-parser-schema-id": "<anonymous-schema-88>"
                       },
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-88>"
+                        "x-parser-schema-id": "<anonymous-schema-89>"
                       },
                       "reactions": {
                         "type": "array",
@@ -628,39 +634,39 @@
                           "properties": {
                             "emoji": {
                               "type": "string",
-                              "x-parser-schema-id": "<anonymous-schema-90>"
+                              "x-parser-schema-id": "<anonymous-schema-91>"
                             },
                             "count": {
                               "type": "integer",
                               "format": "int32",
-                              "x-parser-schema-id": "<anonymous-schema-91>"
+                              "x-parser-schema-id": "<anonymous-schema-92>"
                             },
                             "reacted_by_me": {
                               "type": "boolean",
                               "description": "Resolved per recipient",
-                              "x-parser-schema-id": "<anonymous-schema-92>"
+                              "x-parser-schema-id": "<anonymous-schema-93>"
                             },
                             "reactor_ids": {
                               "type": "array",
                               "items": {
                                 "type": "string",
-                                "x-parser-schema-id": "<anonymous-schema-94>"
+                                "x-parser-schema-id": "<anonymous-schema-95>"
                               },
-                              "x-parser-schema-id": "<anonymous-schema-93>"
+                              "x-parser-schema-id": "<anonymous-schema-94>"
                             },
                             "last_reacted_at": {
                               "type": "string",
                               "description": "Unix ms encoded as a string (protojson int64)",
-                              "x-parser-schema-id": "<anonymous-schema-95>"
+                              "x-parser-schema-id": "<anonymous-schema-96>"
                             }
                           },
                           "x-parser-schema-id": "WSReactionAggregate"
                         },
-                        "x-parser-schema-id": "<anonymous-schema-89>"
+                        "x-parser-schema-id": "<anonymous-schema-90>"
                       },
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-96>"
+                        "x-parser-schema-id": "<anonymous-schema-97>"
                       }
                     },
                     "x-parser-schema-id": "WSReaction"
@@ -672,17 +678,17 @@
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-97>"
+                        "x-parser-schema-id": "<anonymous-schema-98>"
                       },
                       "timeout_ms": {
                         "type": "integer",
                         "format": "int32",
-                        "x-parser-schema-id": "<anonymous-schema-98>"
+                        "x-parser-schema-id": "<anonymous-schema-99>"
                       },
                       "from": "$ref:$.channels.ws.messages.ServerEvent.payload.properties.payload.properties.message_event.properties.sender",
                       "preview_text": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-99>"
+                        "x-parser-schema-id": "<anonymous-schema-100>"
                       }
                     },
                     "x-parser-schema-id": "WSTyping"
@@ -693,29 +699,29 @@
                       "id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-100>"
+                        "x-parser-schema-id": "<anonymous-schema-101>"
                       },
                       "domain_id": {
                         "type": "integer",
-                        "x-parser-schema-id": "<anonymous-schema-101>"
+                        "x-parser-schema-id": "<anonymous-schema-102>"
                       },
                       "created_at": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-102>"
+                        "x-parser-schema-id": "<anonymous-schema-103>"
                       },
                       "subject": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-103>"
+                        "x-parser-schema-id": "<anonymous-schema-104>"
                       },
                       "type": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-104>"
+                        "x-parser-schema-id": "<anonymous-schema-105>"
                       },
                       "members": {
                         "type": "array",
                         "items": "$ref:$.channels.ws.messages.ServerEvent.payload.properties.payload.properties.message_event.properties.sender",
-                        "x-parser-schema-id": "<anonymous-schema-105>"
+                        "x-parser-schema-id": "<anonymous-schema-106>"
                       }
                     },
                     "x-parser-schema-id": "WSThread"
@@ -731,19 +737,19 @@
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-106>"
+                        "x-parser-schema-id": "<anonymous-schema-107>"
                       },
                       "tags": {
                         "type": "array",
                         "items": {
                           "type": "string",
-                          "x-parser-schema-id": "<anonymous-schema-108>"
+                          "x-parser-schema-id": "<anonymous-schema-109>"
                         },
-                        "x-parser-schema-id": "<anonymous-schema-107>"
+                        "x-parser-schema-id": "<anonymous-schema-108>"
                       },
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-109>"
+                        "x-parser-schema-id": "<anonymous-schema-110>"
                       }
                     },
                     "x-parser-schema-id": "ThreadTagsChangedPayload"
@@ -755,21 +761,21 @@
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-110>"
+                        "x-parser-schema-id": "<anonymous-schema-111>"
                       },
                       "contact_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-111>"
+                        "x-parser-schema-id": "<anonymous-schema-112>"
                       },
                       "metadata": {
                         "type": "object",
                         "additionalProperties": true,
-                        "x-parser-schema-id": "<anonymous-schema-112>"
+                        "x-parser-schema-id": "<anonymous-schema-113>"
                       },
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-113>"
+                        "x-parser-schema-id": "<anonymous-schema-114>"
                       },
                       "action": {
                         "type": "string",
@@ -778,7 +784,7 @@
                           "joined",
                           "left"
                         ],
-                        "x-parser-schema-id": "<anonymous-schema-114>"
+                        "x-parser-schema-id": "<anonymous-schema-115>"
                       }
                     },
                     "x-parser-schema-id": "MemberEventPayload"
@@ -791,32 +797,32 @@
                       "thread_id": {
                         "type": "string",
                         "format": "uuid",
-                        "x-parser-schema-id": "<anonymous-schema-115>"
+                        "x-parser-schema-id": "<anonymous-schema-116>"
                       },
                       "message_id": {
                         "type": "string",
                         "format": "uuid",
                         "description": "Message that carries the pressed button",
-                        "x-parser-schema-id": "<anonymous-schema-116>"
+                        "x-parser-schema-id": "<anonymous-schema-117>"
                       },
                       "button_code": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-117>"
+                        "x-parser-schema-id": "<anonymous-schema-118>"
                       },
                       "callback_data": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-118>"
+                        "x-parser-schema-id": "<anonymous-schema-119>"
                       },
                       "reacted_at": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-119>"
+                        "x-parser-schema-id": "<anonymous-schema-120>"
                       },
                       "reacted_by": "$ref:$.channels.ws.messages.ServerEvent.payload.properties.payload.properties.message_event.properties.sender",
                       "receiver": "$ref:$.channels.ws.messages.ServerEvent.payload.properties.payload.properties.message_event.properties.sender",
                       "updates_cursor": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-120>"
+                        "x-parser-schema-id": "<anonymous-schema-121>"
                       }
                     },
                     "x-parser-schema-id": "WSInteractiveCallback"
@@ -832,20 +838,20 @@
                           "properties": {
                             "value": {
                               "description": "Any JSON value",
-                              "x-parser-schema-id": "<anonymous-schema-122>"
+                              "x-parser-schema-id": "<anonymous-schema-123>"
                             },
                             "set_by": {
                               "type": "string",
-                              "x-parser-schema-id": "<anonymous-schema-123>"
+                              "x-parser-schema-id": "<anonymous-schema-124>"
                             },
                             "set_at": {
                               "type": "string",
-                              "x-parser-schema-id": "<anonymous-schema-124>"
+                              "x-parser-schema-id": "<anonymous-schema-125>"
                             }
                           },
                           "x-parser-schema-id": "VariableEntry"
                         },
-                        "x-parser-schema-id": "<anonymous-schema-121>"
+                        "x-parser-schema-id": "<anonymous-schema-122>"
                       },
                       "action": {
                         "type": "string",
@@ -854,7 +860,7 @@
                           "set",
                           "flush"
                         ],
-                        "x-parser-schema-id": "<anonymous-schema-125>"
+                        "x-parser-schema-id": "<anonymous-schema-126>"
                       }
                     },
                     "x-parser-schema-id": "WSVariables"
@@ -866,11 +872,11 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-126>"
+                        "x-parser-schema-id": "<anonymous-schema-127>"
                       },
                       "status": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-127>"
+                        "x-parser-schema-id": "<anonymous-schema-128>"
                       }
                     },
                     "x-parser-schema-id": "AckPayload"
@@ -881,16 +887,16 @@
                     "properties": {
                       "code": {
                         "type": "integer",
-                        "x-parser-schema-id": "<anonymous-schema-128>"
+                        "x-parser-schema-id": "<anonymous-schema-129>"
                       },
                       "message": {
                         "type": "string",
-                        "x-parser-schema-id": "<anonymous-schema-129>"
+                        "x-parser-schema-id": "<anonymous-schema-130>"
                       },
                       "details": {
                         "type": "object",
                         "additionalProperties": true,
-                        "x-parser-schema-id": "<anonymous-schema-130>"
+                        "x-parser-schema-id": "<anonymous-schema-131>"
                       }
                     },
                     "x-parser-schema-id": "ErrorPayload"
@@ -902,7 +908,7 @@
                       "timestamp": {
                         "type": "integer",
                         "format": "int64",
-                        "x-parser-schema-id": "<anonymous-schema-131>"
+                        "x-parser-schema-id": "<anonymous-schema-132>"
                       }
                     },
                     "x-parser-schema-id": "PingPayload"
@@ -926,12 +932,12 @@
               "x-webitel-access": {
                 "type": "string",
                 "description": "Access token",
-                "x-parser-schema-id": "<anonymous-schema-132>"
+                "x-parser-schema-id": "<anonymous-schema-133>"
               },
               "x-webitel-client": {
                 "type": "string",
                 "description": "Optional client identifier",
-                "x-parser-schema-id": "<anonymous-schema-133>"
+                "x-parser-schema-id": "<anonymous-schema-134>"
               }
             },
             "x-parser-schema-id": "AuthRequestPayload"
@@ -954,22 +960,22 @@
                   "ack",
                   "read"
                 ],
-                "x-parser-schema-id": "<anonymous-schema-134>"
+                "x-parser-schema-id": "<anonymous-schema-135>"
               },
               "event_id": {
                 "type": "string",
                 "format": "uuid",
-                "x-parser-schema-id": "<anonymous-schema-135>"
+                "x-parser-schema-id": "<anonymous-schema-136>"
               },
               "thread_id": {
                 "type": "string",
                 "format": "uuid",
-                "x-parser-schema-id": "<anonymous-schema-136>"
+                "x-parser-schema-id": "<anonymous-schema-137>"
               },
               "seq": {
                 "type": "integer",
                 "format": "int64",
-                "x-parser-schema-id": "<anonymous-schema-137>"
+                "x-parser-schema-id": "<anonymous-schema-138>"
               }
             },
             "x-parser-schema-id": "ClientCommandPayload"

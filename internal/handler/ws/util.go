@@ -65,9 +65,9 @@ func (h *WSHandler) terminate(c *websocket.Conn, wsCode int, reason string) {
 	})
 }
 
-// [SEND] Standard marshaling and transmission logic.
-func (h *WSHandler) send(c *websocket.Conn, ev event.Eventer, log *slog.Logger) {
-	raw, err := h.marshaller.Marshal(ev)
+// [SEND] Standard marshaling and transmission logic; viewerIss is the connection's AuthContact.Iss.
+func (h *WSHandler) send(c *websocket.Conn, ev event.Eventer, viewerIss string, log *slog.Logger) {
+	raw, err := h.marshaller.Marshal(ev, viewerIss)
 	if err != nil {
 		log.Error("ws: marshal failed", slog.Any("err", err))
 
@@ -84,5 +84,6 @@ func (h *WSHandler) send(c *websocket.Conn, ev event.Eventer, log *slog.Logger) 
 
 // [SEND_SYSTEM] Factory-to-socket bridge for system events.
 func (h *WSHandler) sendSystem(c *websocket.Conn, uid uuid.UUID, kind event.EventKind, p any) {
-	h.send(c, event.NewSystemEvent(uid, kind, p), h.log)
+	// [VIEWER] System frames carry no peer names, so the reader's issuer is irrelevant.
+	h.send(c, event.NewSystemEvent(uid, kind, p), "", h.log)
 }

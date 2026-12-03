@@ -20,8 +20,9 @@ func mapPriority(p event.EventPriority) impb.EventPriority {
 	}
 }
 
-// marshalPeer converts a single domain Peer to a Protobuf Peer.
-func marshalPeer(p *model.Peer) *impb.Peer {
+// marshalPeer converts a single domain Peer to a Protobuf Peer, named as a reader
+// with issuer viewerIss must see it.
+func marshalPeer(p *model.Peer, viewerIss string) *impb.Peer {
 	if p == nil {
 		return nil
 	}
@@ -38,27 +39,21 @@ func marshalPeer(p *model.Peer) *impb.Peer {
 	}
 
 	if p.IsEnriched() {
-		res.Identity = &impb.Identity{Issuer: p.Issuer, Name: p.Name}
+		res.Identity = &impb.Identity{Issuer: p.Issuer, Name: p.DisplayNameFor(viewerIss)}
 	}
 
 	return res
 }
 
 // marshalMessagePayload converts the domain Message model to a gRPC server event.
-func marshalMessagePayload(m *model.Message) *impb.ServerEvent_MessageEvent {
-	// Map the slice of recipients from domain to PB
-	recipients := make([]*impb.Peer, 0, len(m.To))
-	for i := range m.To {
-		recipients = append(recipients, marshalPeer(&m.To[i]))
-	}
-
+func marshalMessagePayload(m *model.Message, viewerIss string) *impb.ServerEvent_MessageEvent {
 	msg := &impb.ThreadMessage{
 		Id:        m.ID.String(),
 		ThreadId:  m.ThreadID.String(),
 		Text:      m.Text,
 		CreatedAt: m.CreatedAt,
 		EditedAt:  m.EditedAt,
-		From:      marshalPeer(&m.From),
+		From:      marshalPeer(&m.From, viewerIss),
 	}
 
 	// [CONTENT_TYPE_LOGIC]

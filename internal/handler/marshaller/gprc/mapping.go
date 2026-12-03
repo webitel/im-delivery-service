@@ -207,6 +207,7 @@ func marshalMessageEditedPayload(m *model.MessageEdited) *impb.ServerEvent_Messa
 			CreatedAt: m.CreatedAt,
 			EditedAt:  m.EditedAt,
 			Version:   m.Version,
+			Seq:       m.Seq,
 
 			UpdatesCursor: m.UpdatesCursor,
 		},

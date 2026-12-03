@@ -137,3 +137,24 @@ func TestMarshal_MessageDeleted_ReplacedBy(t *testing.T) {
 		})
 	}
 }
+
+// The gRPC edited event carries the message seq, through the full Marshal path.
+func TestMarshal_MessageEdited_Seq(t *testing.T) {
+	ev := event.NewMessageEditedEvent(&model.MessageEdited{
+		ID: uuid.New(), ThreadID: uuid.New(), Text: "synthetic", Version: 2, Seq: 7,
+	}, uuid.New())
+
+	out, err := New().Marshal(ev, uuid.Nil)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+
+	edited := out.(*impb.ServerEvent).GetMessageEditedEvent()
+	if edited == nil {
+		t.Fatalf("event = %v, want message_edited_event", out)
+	}
+
+	if got := edited.GetSeq(); got != 7 {
+		t.Errorf("seq = %d, want 7", got)
+	}
+}

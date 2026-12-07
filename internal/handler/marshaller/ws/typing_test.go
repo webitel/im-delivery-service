@@ -32,8 +32,8 @@ func TestMapTypingFromMatchesSenderShape(t *testing.T) {
 	}
 
 	// Reference sender shape produced for a message.
-	wantSender := mapPeer(&peer)
-	gotFrom := mapTyping(typing).From
+	wantSender := mapPeer(&peer, model.IssuerWebitel)
+	gotFrom := mapTyping(typing, model.IssuerWebitel).From
 
 	wantJSON, err := json.Marshal(wantSender)
 	if err != nil {

@@ -13,7 +13,7 @@ type WSThread struct {
 }
 
 // mapThread converts domain model to WebSocket DTO with members.
-func mapThread(t *model.Thread) *WSThread {
+func mapThread(t *model.Thread, viewerIss string) *WSThread {
 	if t == nil {
 		return nil
 	}
@@ -30,7 +30,7 @@ func mapThread(t *model.Thread) *WSThread {
 	if len(t.Members) > 0 {
 		res.Members = make([]WSPeer, 0, len(t.Members))
 		for i := range t.Members {
-			peerDTO := mapPeer(&t.Members[i])
+			peerDTO := mapPeer(&t.Members[i], viewerIss)
 			if peerDTO != nil {
 				res.Members = append(res.Members, *peerDTO)
 			}

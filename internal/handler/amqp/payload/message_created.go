@@ -55,8 +55,9 @@ type MessageCreatedV1 struct {
 	// suspended lower in the stack) must NOT be triggered.
 	BotControllerMemberID *string `json:"bot_controller_member_id,omitempty"`
 
-	Seq           int64  `json:"seq"`
-	UpdatesCursor string `json:"updates_cursor"`
+	Seq            int64  `json:"seq"`
+	UpdatesCursor  string `json:"updates_cursor"`
+	ConversationID string `json:"conversation_id,omitempty"`
 }
 
 type ForwardOrigin struct {
@@ -140,8 +141,9 @@ func (d *MessageCreatedV1) ToDomain() *model.Message {
 		Metadata:  d.Metadata,
 		Type:      d.Type,
 
-		Seq:           d.Seq,
-		UpdatesCursor: d.UpdatesCursor,
+		Seq:            d.Seq,
+		UpdatesCursor:  d.UpdatesCursor,
+		ConversationID: d.ConversationID,
 		// Populate the sender with provided contact/member details.
 		From: model.Peer{
 			ID:       util.SafeParseUUID(d.From.ContactID),

@@ -32,6 +32,8 @@ type Message struct {
 	Seq int64 `json:"seq,omitempty"`
 	// UpdatesCursor is the recipient's GetUpdates cursor after this change (set by im-thread-service).
 	UpdatesCursor string `json:"updates_cursor,omitempty"`
+	// ConversationID is the conversation the message belongs to; empty outside any conversation.
+	ConversationID string `json:"conversation_id,omitempty"`
 }
 
 type ForwardOrigin struct {

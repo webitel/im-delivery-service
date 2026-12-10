@@ -93,3 +93,18 @@ func TestMarshalStripsChatNameFromAllPeerPayloads(t *testing.T) {
 		t.Errorf("marshaling must not mutate the shared reply sender")
 	}
 }
+
+func TestMarshalBatchKeepsConversation(t *testing.T) {
+	const conv = "0193a7d9-02c4-7b1a-8e55-6f0a2d3c4b11"
+
+	ev := event.NewMessageEvent(&model.Message{ID: uuid.New(), ThreadID: uuid.New(), ConversationID: conv}, uuid.New())
+
+	raw, err := New().MarshalBatch([]event.Eventer{ev}, model.Viewer{Iss: model.IssuerWebitel})
+	if err != nil {
+		t.Fatalf("marshal batch: %v", err)
+	}
+
+	if body := string(raw.([]byte)); !strings.Contains(body, `"conversation_id":"`+conv+`"`) {
+		t.Fatalf("LP payload = %s, want the conversation", body)
+	}
+}

@@ -18,6 +18,9 @@ type fakeConnector struct {
 	mu     sync.Mutex
 	events []event.Eventer
 	filter func(string) bool // nil = always allow
+	// sendFails makes Send report a dropped event.
+	sendFails  bool
+	terminated []string
 }
 
 func (f *fakeConnector) GetID() uuid.UUID     { return f.id }
@@ -29,6 +32,10 @@ func (f *fakeConnector) Recv() <-chan event.Eventer {
 func (f *fakeConnector) Send(ev event.Eventer, timeout time.Duration) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	if f.sendFails {
+		return false
+	}
 
 	f.events = append(f.events, ev)
 
@@ -43,6 +50,23 @@ func (f *fakeConnector) SystemMessageAllowed(systemType string) bool {
 	return f.filter(systemType)
 }
 func (f *fakeConnector) Close() {}
+
+func (f *fakeConnector) Terminate(reason string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.terminated = append(f.terminated, reason)
+}
+
+func (f *fakeConnector) Terminated() <-chan struct{} { return nil }
+func (f *fakeConnector) TerminateReason() string     { return "" }
+
+func (f *fakeConnector) getTerminated() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.terminated...)
+}
 
 func (f *fakeConnector) getEvents() []event.Eventer {
 	f.mu.Lock()

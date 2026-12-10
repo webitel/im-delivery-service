@@ -129,6 +129,21 @@ func (c *Client) GetAuthorizations(ctx context.Context, in *authv1.GetAuthorizat
 	return resp, err
 }
 
+// LinkIdentity implements [auth.AccountClient].
+func (c *Client) LinkIdentity(ctx context.Context, in *authv1.LinkIdentityRequest, opts ...grpc.CallOption) (*authv1.LinkIdentityResponse, error) {
+	var resp *authv1.LinkIdentityResponse
+
+	err := c.rpc.Execute(ctx, func(api authv1.AccountClient) error {
+		var err error
+
+		resp, err = api.LinkIdentity(ctx, in, opts...)
+
+		return err
+	})
+
+	return resp, err
+}
+
 func (c *Client) Close() error {
 	if c.rpc != nil {
 		return c.rpc.Close()

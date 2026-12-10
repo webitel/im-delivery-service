@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/webitel/im-delivery-service/internal/domain/event"
+	"github.com/webitel/im-delivery-service/internal/domain/model"
 )
 
 // Celler defines the internal API for user-specific delivery units.
@@ -29,6 +30,7 @@ type Celler interface {
 	Push(ev event.Eventer) bool
 	Attach(conn Connector)
 	Detach(connID uuid.UUID) bool
+	DetachAll(final event.Eventer) int
 	IsIdle(timeout time.Duration) bool
 	Stop()
 }
@@ -125,6 +127,40 @@ func (c *Cell) Detach(connID uuid.UUID) bool {
 	c.touch()
 
 	return isEmpty
+}
+
+// DetachAll sends final (if any) straight to every session, bypassing the mailbox and
+// the system-message filter, then removes all sessions. Events still in the mailbox are
+// dropped for these sessions: final is the last thing they receive.
+func (c *Cell) DetachAll(final event.Eventer) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	n := len(c.sessions)
+
+	for id, conn := range c.sessions {
+		// If the final frame cannot be queued (saturated buffer, backpressure drop),
+		// the transport would never see it and the socket would stay open without
+		// events: force the transport to end the connection instead.
+		if final == nil || !conn.Send(final, time.Millisecond*250) {
+			conn.Terminate(terminateReason(final))
+		}
+
+		delete(c.sessions, id)
+	}
+
+	c.touch()
+
+	return n
+}
+
+// terminateReason maps the final event of DetachAll to a Terminate reason.
+func terminateReason(final event.Eventer) string {
+	if final != nil && final.GetKind() == event.IdentityLinked {
+		return model.StatusIdentityLinked
+	}
+
+	return model.StatusEvicted
 }
 
 func (c *Cell) loop() {

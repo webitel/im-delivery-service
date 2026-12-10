@@ -65,6 +65,16 @@ func (h *LPHandler) Poll(w http.ResponseWriter, r *http.Request) {
 	case <-r.Context().Done():
 		return
 
+	case <-conn.Terminated():
+		// [FORCED_CLOSE] The hub ended this connection (e.g. identity linked but the
+		// final frame could not be queued): answer with a disconnected event.
+		reason := conn.TerminateReason()
+		events = append(events, event.NewSystemEvent(userID, event.DisconnectedEvent, &model.DisconnectedPayload{
+			Reason: reason,
+			Code:   http.StatusUnauthorized,
+			Status: reason,
+		}))
+
 	case <-time.After(30 * time.Second):
 		w.WriteHeader(http.StatusNoContent)
 
@@ -78,8 +88,13 @@ func (h *LPHandler) Poll(w http.ResponseWriter, r *http.Request) {
 		events = append(events, ev)
 
 		// [BATCHING] Proactively drain the buffer to reduce HTTP roundtrips.
+		// An identity_linked event is terminal: nothing after it is returned.
 	drainLoop:
 		for range 15 {
+			if events[len(events)-1].GetKind() == event.IdentityLinked {
+				break drainLoop
+			}
+
 			select {
 			case nextEv, nextOk := <-conn.Recv():
 				if !nextOk {

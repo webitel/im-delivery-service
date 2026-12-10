@@ -37,6 +37,8 @@ const (
 	TopicInteractiveCallbacl = "im_message.*.interactive_callback.#"
 	TopicTyping              = "im_message.#.typing.v1"
 	TopicThreadTagsChanged   = "im_thread.*.thread.tags.v1"
+	TopicContactLinked       = "updates.contact.linked.#"
+	TopicThreadMerged        = "im_thread.*.thread.merged.v1"
 
 	// Queues
 	DeliveryProcessorQueue = "im-delivery.incoming-processor.v1"
@@ -188,6 +190,18 @@ func (h *MessageHandler) RegisterHandlers(router *message.Router, subProvider *p
 			Exchange: MessageEventsExchange,
 			Topic:    TopicThreadTagsChanged,
 			Handler:  Bind(h, h.OnThreadTagsChangedV1),
+		},
+		{
+			Name:     "ON_CONTACT_LINKED",
+			Exchange: SystemEventsExchange,
+			Topic:    TopicContactLinked,
+			Handler:  Bind(h, h.OnContactLinkedV1),
+		},
+		{
+			Name:     "ON_THREAD_MERGED",
+			Exchange: MessageEventsExchange,
+			Topic:    TopicThreadMerged,
+			Handler:  Bind(h, h.OnThreadMergedV1),
 		},
 	}
 

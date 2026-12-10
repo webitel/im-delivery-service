@@ -92,6 +92,12 @@ func (m *Marshaller) Marshal(ev event.Eventer, viewer model.Viewer) (any, error)
 	case *model.ThreadTagsChanged:
 		res.Payload[EventThreadTagsChanged.String()] = p
 
+	case *model.IdentityLinked:
+		res.Payload[EventIdentityLinked.String()] = p
+
+	case *model.ThreadMerged:
+		res.Payload[EventThreadMerged.String()] = p
+
 	default:
 		// [FALLBACK] Use the event kind name for unknown types.
 		res.Payload[ev.GetKind().String()] = p

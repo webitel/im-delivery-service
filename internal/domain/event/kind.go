@@ -22,4 +22,6 @@ const (
 	MessageReaction                           // [BUSINESS]
 	Resync                                    // [SYSTEM] events for the connection were dropped
 	ThreadTagsChanged                         // [BUSINESS] private to the tag owner
+	IdentityLinked                            // [SYSTEM] guest contact linked; connections are closed after it
+	ThreadMerged                              // [BUSINESS] absorbed thread merged into a survivor thread
 )

@@ -22,6 +22,9 @@ type Hubber interface {
 	Register(conn Connector)
 	Unregister(userID, connID uuid.UUID)
 	Connected(userID uuid.UUID) bool
+	// CloseUser hands final to every local connection of userID and detaches them,
+	// so nothing is delivered to them after it. Returns how many were closed.
+	CloseUser(userID uuid.UUID, final event.Eventer) int
 	Shutdown()
 }
 
@@ -142,6 +145,26 @@ func (h *Hub) Unregister(userID, connID uuid.UUID) {
 	if ok {
 		cell.Detach(connID)
 	}
+}
+
+// CloseUser terminates every local connection of userID (e.g. a guest contact whose
+// session was revoked by identity linking). final, when not nil, is the last event each
+// connection gets; the transports end the connection when they see it (WebSocket close
+// code, long-poll response, gRPC stream end). Connections are detached here and not
+// closed: the transport owns its connector and releases it on exit, as on a normal
+// disconnect. Returns the number of connections closed.
+func (h *Hub) CloseUser(userID uuid.UUID, final event.Eventer) int {
+	s := h.getShard(userID)
+
+	s.RLock()
+	cell, ok := s.cells[userID]
+	s.RUnlock()
+
+	if !ok {
+		return 0
+	}
+
+	return cell.DetachAll(final)
 }
 
 // runEvictor is a long-running routine that triggers [CLEANUP] cycles.

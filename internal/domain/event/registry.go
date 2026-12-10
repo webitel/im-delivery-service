@@ -25,7 +25,7 @@ func NewEnvelopeForKind(kind EventKind) Eventer {
 
 	case Connected, DisconnectedEvent, VariableSet, VariableFlush, MemberAdded,
 		MemberLeft, InteractiveCallback, MessageStatusChanged, MessageDeleted, Typing, MessageReaction,
-		ThreadTagsChanged:
+		ThreadTagsChanged, IdentityLinked, ThreadMerged:
 		// [FALLBACK] Use generic any-envelope for transient or unmarshaled events.
 		return &Envelope[any]{}
 

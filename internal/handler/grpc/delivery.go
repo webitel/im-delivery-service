@@ -129,6 +129,8 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 		return status.Error(codes.Internal, "unexpected data type")
 	}
 
+	terminated := conn.Terminated()
+
 	// [EVENT_LOOP]
 	// Main delivery loop that bridges the internal Actor mailbox with the gRPC stream.
 	for {
@@ -139,6 +141,11 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 			l.Info("[STREAM] client terminated connection", slog.Any("reason", stream.Context().Err()))
 
 			return nil
+
+		case <-terminated:
+			// [FORCED_CLOSE] The hub ended this connection (e.g. identity linked but the
+			// final frame could not be queued).
+			return d.closeTerminated(stream, userID, viewer, conn.TerminateReason())
 
 		case ev, ok := <-conn.Recv():
 			if !ok {
@@ -162,6 +169,14 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 				}
 
 				return status.Error(codes.Unavailable, "session_terminated_by_server")
+			}
+
+			// [IDENTITY_LINKED] The guest session was revoked and the delivery proto has
+			// no identity_linked event: end the stream with a Disconnected reason instead.
+			if ev.GetKind() == event.IdentityLinked {
+				l.Info("[STREAM] identity linked, closing stream")
+
+				return d.closeTerminated(stream, userID, viewer, model.StatusIdentityLinked)
 			}
 
 			// [TRANSMIT_OVER_HTTP2]
@@ -190,4 +205,28 @@ func (d *DeliveryHandler) Stream(req *impb.StreamRequest, stream impb.Delivery_S
 			l.Debug("[STREAM] event pushed to wire", slog.String("event_type", ev.GetKind().String()))
 		}
 	}
+}
+
+// closeTerminated ends a stream the hub terminated (reason, e.g. IDENTITY_LINKED): the
+// delivery proto has no dedicated event, so a Disconnected event carries the reason.
+func (d *DeliveryHandler) closeTerminated(
+	stream impb.Delivery_StreamServer,
+	userID uuid.UUID,
+	viewer model.Viewer,
+	reason string,
+) error {
+	ev := event.NewSystemEvent(
+		userID,
+		event.DisconnectedEvent,
+		&model.DisconnectedPayload{Reason: reason, Code: 401, Status: reason},
+		event.WithPriority[*model.DisconnectedPayload](event.PriorityHigh),
+	)
+
+	if val, err := d.marshaller.Marshal(ev, viewer); err == nil {
+		if pb, ok := val.(*impb.ServerEvent); ok {
+			_ = stream.Send(pb)
+		}
+	}
+
+	return status.Error(codes.Unauthenticated, reason)
 }

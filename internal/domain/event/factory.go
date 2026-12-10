@@ -184,6 +184,37 @@ func NewThreadTagsChangedEvent(t *model.ThreadTagsChanged, targetID uuid.UUID, d
 	}
 }
 
+// [NEW_IDENTITY_LINKED_EVENT] Factory for the last frame a linked guest contact gets
+// before its connections are closed. High priority so a saturated buffer evicts
+// something else instead of dropping it. Not pushable.
+func NewIdentityLinkedEvent(p *model.IdentityLinked, targetID uuid.UUID) Eventer {
+	return &Envelope[*model.IdentityLinked]{
+		ID:         uuid.New(),
+		Payload:    p,
+		UserID:     targetID,
+		Kind:       IdentityLinked,
+		Priority:   PriorityHigh,
+		OccurredAt: time.Now().UnixMilli(),
+	}
+}
+
+// [NEW_THREAD_MERGED_EVENT] Factory for a thread merge notice. Not pushable.
+func NewThreadMergedEvent(p *model.ThreadMerged, targetID uuid.UUID, domainID, occurredAt int64) Eventer {
+	if occurredAt <= 0 {
+		occurredAt = time.Now().UnixMilli()
+	}
+
+	return &Envelope[*model.ThreadMerged]{
+		ID:         uuid.New(),
+		Payload:    p,
+		UserID:     targetID,
+		DomainID:   domainID,
+		Kind:       ThreadMerged,
+		Priority:   PriorityNormal,
+		OccurredAt: occurredAt,
+	}
+}
+
 // [NEW_MEMBER_EVENT] Factory for member lifecycle events (added/left).
 func NewMemberEvent(m *model.MemberEvent, targetID uuid.UUID, kind EventKind) Eventer {
 	return &Envelope[*model.MemberEvent]{

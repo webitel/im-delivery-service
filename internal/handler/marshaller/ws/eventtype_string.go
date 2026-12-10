@@ -24,11 +24,13 @@ func _() {
 	_ = x[EventMessageEdited-13]
 	_ = x[EventResync-14]
 	_ = x[EventThreadTagsChanged-15]
+	_ = x[EventIdentityLinked-16]
+	_ = x[EventThreadMerged-17]
 }
 
-const _EventType_name = "connected_eventdisconnected_eventmessage_eventthread_created_eventack_eventerror_eventping_eventmember_added_eventmember_left_eventinteractive_callback_eventmessage_status_eventmessage_deleted_eventmessage_reaction_eventmessage_edited_eventresync_eventthread_tags_changed_event"
+const _EventType_name = "connected_eventdisconnected_eventmessage_eventthread_created_eventack_eventerror_eventping_eventmember_added_eventmember_left_eventinteractive_callback_eventmessage_status_eventmessage_deleted_eventmessage_reaction_eventmessage_edited_eventresync_eventthread_tags_changed_eventidentity_linked_eventthread_merged_event"
 
-var _EventType_index = [...]uint16{0, 15, 33, 46, 66, 75, 86, 96, 114, 131, 157, 177, 198, 220, 240, 252, 277}
+var _EventType_index = [...]uint16{0, 15, 33, 46, 66, 75, 86, 96, 114, 131, 157, 177, 198, 220, 240, 252, 277, 298, 317}
 
 func (i EventType) String() string {
 	if i < 0 || i >= EventType(len(_EventType_index)-1) {

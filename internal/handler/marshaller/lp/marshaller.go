@@ -69,6 +69,10 @@ func (m *Marshaller) Marshal(ev event.Eventer, viewer model.Viewer) (any, error)
 		lp.Type = "system_resync"
 	case *model.Typing:
 		lp.Type = "typing_event"
+	case *model.IdentityLinked:
+		lp.Type = "identity_linked"
+	case *model.ThreadMerged:
+		lp.Type = "thread_merged"
 	default:
 		lp.Type = ev.GetKind().String()
 	}

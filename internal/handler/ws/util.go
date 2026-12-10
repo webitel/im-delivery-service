@@ -23,13 +23,17 @@ func (h *WSHandler) terminate(c *websocket.Conn, wsCode int, reason string) {
 
 	// [2] Map failure scenarios to specific codes and statuses.
 	lowerReason := strings.ToLower(reason)
-	if strings.Contains(lowerReason, "401") || wsCode == websocket.ClosePolicyViolation {
+	switch {
+	case wsCode == model.CloseCodeIdentityLinked:
+		payload.Code = 401
+		payload.Status = model.StatusIdentityLinked
+	case strings.Contains(lowerReason, "401") || wsCode == websocket.ClosePolicyViolation:
 		payload.Code = 401
 		payload.Status = model.UNAUTHORIZED
-	} else if strings.Contains(lowerReason, "403") {
+	case strings.Contains(lowerReason, "403"):
 		payload.Code = 403
 		payload.Status = "FORBIDDEN"
-	} else if strings.Contains(lowerReason, "timeout") {
+	case strings.Contains(lowerReason, "timeout"):
 		payload.Code = 408
 		payload.Status = model.StatusTimeout
 	}

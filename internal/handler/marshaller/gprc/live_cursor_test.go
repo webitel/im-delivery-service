@@ -77,3 +77,13 @@ func TestMarshalMessageStatusPayload_UnreadCount(t *testing.T) {
 		t.Fatal("delivered must not carry unread_count")
 	}
 }
+
+func TestMarshalMessagePayload_Conversation(t *testing.T) {
+	const conv = "0193a7d9-02c4-7b1a-8e55-6f0a2d3c4b11"
+
+	got := marshalMessagePayload(&model.Message{ID: uuid.New(), ConversationID: conv}, model.IssuerWebitel).MessageEvent
+
+	if got.GetMessage().GetConversationId() != conv {
+		t.Fatalf("conversation = %q, want %q", got.GetMessage().GetConversationId(), conv)
+	}
+}

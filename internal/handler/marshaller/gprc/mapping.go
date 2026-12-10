@@ -238,8 +238,9 @@ func marshalMessagePayload(m *model.Message, viewerIss string) *impb.ServerEvent
 		From:      marshalPeer(&m.From, viewerIss),
 		ReplyTo:   marshalReplyTo(m.ReplyTo),
 
-		ForwardOrigin: marshalForwardOrigin(m.ForwardOrigin),
-		Seq:           m.Seq,
+		ForwardOrigin:  marshalForwardOrigin(m.ForwardOrigin),
+		Seq:            m.Seq,
+		ConversationId: m.ConversationID,
 	}
 
 	// [CONTENT_TYPE_LOGIC]

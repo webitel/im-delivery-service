@@ -288,6 +288,10 @@ components:
           description: "Per-thread sequence number; used to ack/read by (thread_id, seq)"
         updates_cursor:
           type: string
+        conversation_id:
+          type: string
+          format: uuid
+          description: "Conversation the message belongs to; omitted for messages outside any conversation"
 
     WSImage:
       type: object

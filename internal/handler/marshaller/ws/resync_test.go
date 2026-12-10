@@ -107,3 +107,38 @@ func TestMapMessageStatus_UnreadCount(t *testing.T) {
 		t.Errorf("delivered = %s, want no unread_count", delivered)
 	}
 }
+
+func TestMarshal_MessageConversation(t *testing.T) {
+	tests := []struct {
+		name string
+		conv string
+		want string
+	}{
+		{name: "message in a conversation", conv: "0193a7d9-02c4-7b1a-8e55-6f0a2d3c4b11", want: `"conversation_id":"0193a7d9-02c4-7b1a-8e55-6f0a2d3c4b11"`},
+		{name: "message outside any conversation"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ev := event.NewMessageEvent(&model.Message{ID: uuid.New(), ThreadID: uuid.New(), ConversationID: tt.conv}, uuid.New())
+
+			data, err := New().Marshal(ev, model.Viewer{Iss: model.IssuerWebitel})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			body := string(data.([]byte))
+			if tt.want == "" {
+				if strings.Contains(body, "conversation_id") {
+					t.Fatalf("message outside a conversation must omit conversation_id, got %s", body)
+				}
+
+				return
+			}
+
+			if !strings.Contains(body, tt.want) {
+				t.Fatalf("payload = %s, want %s", body, tt.want)
+			}
+		})
+	}
+}

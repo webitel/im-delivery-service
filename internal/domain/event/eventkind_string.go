@@ -25,11 +25,13 @@ func _() {
 	_ = x[MessageReaction-15]
 	_ = x[Resync-16]
 	_ = x[ThreadTagsChanged-17]
+	_ = x[IdentityLinked-18]
+	_ = x[ThreadMerged-19]
 }
 
-const _EventKind_name = "ConnectedDisconnectedEventMessageCreatedThreadCreatedMessageReadVariableSetVariableFlushMemberAddedMemberLeftInteractiveCallbackMessageEditedMessageStatusChangedMessageDeletedTypingMessageReactionResyncThreadTagsChanged"
+const _EventKind_name = "ConnectedDisconnectedEventMessageCreatedThreadCreatedMessageReadVariableSetVariableFlushMemberAddedMemberLeftInteractiveCallbackMessageEditedMessageStatusChangedMessageDeletedTypingMessageReactionResyncThreadTagsChangedIdentityLinkedThreadMerged"
 
-var _EventKind_index = [...]uint8{0, 9, 26, 40, 53, 64, 75, 88, 99, 109, 128, 141, 161, 175, 181, 196, 202, 219}
+var _EventKind_index = [...]uint16{0, 9, 26, 40, 53, 64, 75, 88, 99, 109, 128, 141, 161, 175, 181, 196, 202, 219, 233, 245}
 
 func (i EventKind) String() string {
 	idx := int(i) - 1

@@ -25,6 +25,14 @@ type Connector interface {
 	Send(ev event.Eventer, timeout time.Duration) bool // Thread-safe send with backpressure handling
 	Recv() <-chan event.Eventer
 	SystemMessageAllowed(systemType string) bool
+	// Terminate asks the owning transport to end the connection with reason (e.g.
+	// model.StatusIdentityLinked). It only signals Terminated(): the connector is not
+	// closed or recycled, the transport releases it on exit as on a normal disconnect.
+	Terminate(reason string)
+	// Terminated is closed by Terminate. Transports select on it next to Recv().
+	Terminated() <-chan struct{}
+	// TerminateReason is the reason given to Terminate; valid once Terminated() is closed.
+	TerminateReason() string
 	Close() // Terminate connection and release resources
 }
 
@@ -52,6 +60,9 @@ type connect struct {
 	lostMu          sync.Mutex
 	lostCursor      string // position before the first dropped change; guarded by lostMu
 	systemMsgFilter SystemMessageFilter
+	terminatedCh    chan struct{}
+	terminateOnce   sync.Once
+	terminateReason string // written before terminatedCh is closed
 }
 
 // catchUpKinds are the events GetUpdates can replay; losing one makes the client resync.
@@ -101,6 +112,7 @@ func (c *connect) reset(ctx context.Context, userID uuid.UUID, bufferSize int, f
 		sendCh:          make(chan event.Eventer, bufferSize),
 		lastActivityAt:  time.Now().UnixNano(),
 		systemMsgFilter: filter,
+		terminatedCh:    make(chan struct{}),
 	}
 }
 
@@ -274,6 +286,20 @@ func (c *connect) handleBackpressure(ev event.Eventer, timeout time.Duration) bo
 }
 
 func (c *connect) Recv() <-chan event.Eventer { return c.sendCh }
+
+// Terminate signals the transport to end this connection. Idempotent. It deliberately
+// does not call Close: Close recycles the connector into connectPool while the
+// transport may still be reading it.
+func (c *connect) Terminate(reason string) {
+	c.terminateOnce.Do(func() {
+		c.terminateReason = reason
+		close(c.terminatedCh)
+	})
+}
+
+func (c *connect) Terminated() <-chan struct{} { return c.terminatedCh }
+
+func (c *connect) TerminateReason() string { return c.terminateReason }
 
 // Close terminates the session, triggers cleanup, and recycles the object.
 func (c *connect) Close() {

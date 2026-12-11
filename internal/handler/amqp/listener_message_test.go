@@ -36,6 +36,8 @@ func (hubStub) Unregister(_, _ uuid.UUID)   {}
 func (hubStub) Connected(uuid.UUID) bool    { return false }
 func (hubStub) Shutdown()                   {}
 
+func (hubStub) CloseUser(uuid.UUID, event.Eventer) int { return 0 }
+
 func strPtr(s string) *string { return &s }
 
 // --- tests ------------------------------------------------------------------

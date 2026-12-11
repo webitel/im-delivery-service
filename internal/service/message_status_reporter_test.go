@@ -403,3 +403,5 @@ func (orderHub) Register(registry.Connector)     {}
 func (orderHub) Unregister(uuid.UUID, uuid.UUID) {}
 func (orderHub) Connected(uuid.UUID) bool        { return false }
 func (orderHub) Shutdown()                       {}
+
+func (orderHub) CloseUser(uuid.UUID, event.Eventer) int { return 0 }

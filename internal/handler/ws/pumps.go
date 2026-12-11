@@ -82,9 +82,22 @@ func (h *WSHandler) writePump(ctx context.Context, c *websocket.Conn, viewer mod
 	t := time.NewTicker(pingPeriod)
 	defer t.Stop()
 
+	terminated := sub.Terminated()
+
 	for {
 		select {
 		case <-ctx.Done():
+			return
+		case <-terminated:
+			// [FORCED_CLOSE] The hub asked to end this connection (e.g. the final
+			// identity_linked frame could not be queued).
+			code := websocket.CloseGoingAway
+			if sub.TerminateReason() == model.StatusIdentityLinked {
+				code = model.CloseCodeIdentityLinked
+			}
+
+			h.terminate(c, code, sub.TerminateReason())
+
 			return
 		case ev, ok := <-sub.Recv():
 			if !ok {
@@ -92,6 +105,14 @@ func (h *WSHandler) writePump(ctx context.Context, c *websocket.Conn, viewer mod
 			}
 
 			h.send(c, ev, viewer, log)
+
+			// [IDENTITY_LINKED] The guest session was revoked: the frame above is the
+			// last one, then the socket is closed with a dedicated close code.
+			if ev.GetKind() == event.IdentityLinked {
+				h.terminate(c, model.CloseCodeIdentityLinked, model.StatusIdentityLinked)
+
+				return
+			}
 		case <-t.C:
 			_ = c.SetWriteDeadline(time.Now().Add(writeWait))
 			if err := c.WriteMessage(websocket.PingMessage, nil); err != nil {

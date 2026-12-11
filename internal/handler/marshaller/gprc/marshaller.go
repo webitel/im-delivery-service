@@ -1,8 +1,6 @@
 package grpcmarshaller
 
 import (
-	"github.com/google/uuid"
-
 	impb "github.com/webitel/im-delivery-service/gen/go/delivery/v1"
 	"github.com/webitel/im-delivery-service/internal/domain/event"
 	"github.com/webitel/im-delivery-service/internal/domain/model"
@@ -16,11 +14,15 @@ type Marshaller struct{}
 
 func New() *Marshaller { return &Marshaller{} }
 
-// Marshal ignores viewer: the delivery proto's MessageReactionEvent carries no
-// per-emoji aggregate, so there is no per-viewer field to resolve here.
-func (m *Marshaller) Marshal(ev event.Eventer, _ uuid.UUID) (any, error) {
-	// [CACHE] Retrieve if already marshaled for this event
-	if cached := ev.GetCached(); cached != nil {
+// Marshal renders ev for viewer. Only the viewer's issuer matters here (which
+// name of an operator it may see): the delivery proto's MessageReactionEvent
+// carries no per-emoji aggregate, so there is no per-viewer field to resolve.
+func (m *Marshaller) Marshal(ev event.Eventer, viewer model.Viewer) (any, error) {
+	iss := viewer.Iss
+
+	// [CACHE] Retrieve if already marshaled for this event and reader class
+	variant := event.CacheVariantFor(iss)
+	if cached := ev.GetCached(variant); cached != nil {
 		if pb, ok := cached.(*impb.ServerEvent); ok {
 			return pb, nil
 		}
@@ -33,15 +35,15 @@ func (m *Marshaller) Marshal(ev event.Eventer, _ uuid.UUID) (any, error) {
 
 	switch p := ev.GetPayload().(type) {
 	case *model.Message:
-		res.Payload = marshalMessagePayload(p)
+		res.Payload = marshalMessagePayload(p, iss)
 	case *model.MessageEdited:
-		res.Payload = marshalMessageEditedPayload(p)
+		res.Payload = marshalMessageEditedPayload(p, iss)
 	case *model.MessageDeleted:
-		res.Payload = marshalMessageDeletedPayload(p)
+		res.Payload = marshalMessageDeletedPayload(p, iss)
 	case *model.MessageReaction:
-		res.Payload = marshalMessageReactionPayload(p)
+		res.Payload = marshalMessageReactionPayload(p, iss)
 	case *model.MessageStatusUpdate:
-		res.Payload = marshalMessageStatusPayload(p)
+		res.Payload = marshalMessageStatusPayload(p, iss)
 	case *model.MemberEvent:
 		res.Payload = marshalMemberChangedPayload(p)
 	case *model.ThreadTagsChanged:
@@ -68,7 +70,7 @@ func (m *Marshaller) Marshal(ev event.Eventer, _ uuid.UUID) (any, error) {
 		te := &impb.TypingEvent{
 			ThreadId:  p.ThreadID,
 			TimeoutMs: p.TimeoutMs,
-			Member:    marshalPeer(&p.From),
+			Member:    marshalPeer(&p.From, iss),
 		}
 
 		// preview_text is optional; attach only when this session is authorized.
@@ -80,7 +82,7 @@ func (m *Marshaller) Marshal(ev event.Eventer, _ uuid.UUID) (any, error) {
 		res.Payload = &impb.ServerEvent_TypingEvent{TypingEvent: te}
 	}
 
-	ev.SetCached(res)
+	ev.SetCached(variant, res)
 
 	return res, nil
 }

@@ -14,7 +14,7 @@ import (
 func TestMarshal_MessageEdited_SeqInJSON(t *testing.T) {
 	m := &model.MessageEdited{ID: uuid.New(), ThreadID: uuid.New(), Text: "synthetic", Version: 2, Seq: 7}
 
-	data, err := New().Marshal(event.NewMessageEditedEvent(m, uuid.New()), uuid.Nil)
+	data, err := New().Marshal(event.NewMessageEditedEvent(m, uuid.New()), model.Viewer{})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

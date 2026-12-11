@@ -20,15 +20,15 @@ type WSInteractiveCallback struct {
 	UpdatesCursor string `json:"updates_cursor,omitempty"`
 }
 
-func mapInteractiveCallback(c *model.InteractiveCallback) *WSInteractiveCallback {
+func mapInteractiveCallback(c *model.InteractiveCallback, viewerIss string) *WSInteractiveCallback {
 	return &WSInteractiveCallback{
 		ThreadID:     c.ThreadID,
 		MessageID:    c.InReplyTo,
 		ButtonCode:   c.ButtonCode,
 		CallbackData: c.CallbackData,
 		ReactedAt:    util.SafeParseRFC3339(c.ReactedAt),
-		ReactedBy:    mapPeer(&c.ReactedBy),
-		Receiver:     mapPeer(&c.Receiver),
+		ReactedBy:    mapPeer(&c.ReactedBy, viewerIss),
+		Receiver:     mapPeer(&c.Receiver, viewerIss),
 
 		UpdatesCursor: c.UpdatesCursor,
 	}

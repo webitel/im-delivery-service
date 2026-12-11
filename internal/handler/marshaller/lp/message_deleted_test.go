@@ -15,7 +15,7 @@ import (
 func deletedEventJSON(t *testing.T, m *model.MessageDeleted) map[string]json.RawMessage {
 	t.Helper()
 
-	data, err := New().MarshalBatch([]event.Eventer{event.NewMessageDeletedEvent(m, uuid.New())}, uuid.Nil)
+	data, err := New().MarshalBatch([]event.Eventer{event.NewMessageDeletedEvent(m, uuid.New())}, model.Viewer{})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

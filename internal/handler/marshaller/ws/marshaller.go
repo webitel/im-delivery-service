@@ -3,8 +3,6 @@ package wsmarshaller
 import (
 	"encoding/json"
 
-	"github.com/google/uuid"
-
 	"github.com/webitel/im-delivery-service/internal/domain/event"
 	"github.com/webitel/im-delivery-service/internal/domain/model"
 	"github.com/webitel/im-delivery-service/internal/handler/marshaller"
@@ -17,15 +15,17 @@ type Marshaller struct{}
 
 func New() *Marshaller { return &Marshaller{} }
 
-// Marshal transforms a domain event into JSON bytes, utilizing cache if available.
-func (m *Marshaller) Marshal(ev event.Eventer, viewer uuid.UUID) (any, error) {
+// Marshal transforms a domain event into JSON bytes for viewer, utilizing the
+// per-reader-class cache (internal / external) if available.
+func (m *Marshaller) Marshal(ev event.Eventer, viewer model.Viewer) (any, error) {
 	// A reaction carries a per-viewer reacted_by_me flag, so its bytes cannot be
 	// shared across recipients — bypass the cross-stream cache for it.
 	_, perViewer := ev.GetPayload().(*model.MessageReaction)
 
-	// 1. [PERFORMANCE] Check cache
+	// 1. [PERFORMANCE] Check cache for this reader class (internal / external).
+	variant := event.CacheVariantFor(viewer.Iss)
 	if !perViewer {
-		if cached := ev.GetCached(); cached != nil {
+		if cached := ev.GetCached(variant); cached != nil {
 			if data, ok := cached.([]byte); ok {
 				return data, nil
 			}
@@ -43,10 +43,10 @@ func (m *Marshaller) Marshal(ev event.Eventer, viewer uuid.UUID) (any, error) {
 	// 3. [STRATEGY] Map domain payload to transport schema.
 	switch p := ev.GetPayload().(type) {
 	case *model.Message:
-		res.Payload[EventMessage.String()] = mapMessage(p)
+		res.Payload[EventMessage.String()] = mapMessage(p, viewer.Iss)
 
 	case *model.MessageEdited:
-		res.Payload[EventMessageEdited.String()] = mapMessageEdited(p)
+		res.Payload[EventMessageEdited.String()] = mapMessageEdited(p, viewer.Iss)
 
 	case *model.ConnectedPayload:
 		res.Payload[EventConnected.String()] = p
@@ -58,7 +58,7 @@ func (m *Marshaller) Marshal(ev event.Eventer, viewer uuid.UUID) (any, error) {
 		res.Payload[EventResync.String()] = p
 
 	case *model.Thread:
-		res.Payload[EventThreadCreated.String()] = mapThread(p)
+		res.Payload[EventThreadCreated.String()] = mapThread(p, viewer.Iss)
 
 	case *model.VariablesPayload:
 		if ev.GetKind() == event.VariableFlush {
@@ -75,19 +75,19 @@ func (m *Marshaller) Marshal(ev event.Eventer, viewer uuid.UUID) (any, error) {
 		}
 
 	case *model.InteractiveCallback:
-		res.Payload[EventInteractiveCallback.String()] = mapInteractiveCallback(p)
+		res.Payload[EventInteractiveCallback.String()] = mapInteractiveCallback(p, viewer.Iss)
 
 	case *model.MessageStatusUpdate:
-		res.Payload[EventMessageStatus.String()] = mapMessageStatus(p)
+		res.Payload[EventMessageStatus.String()] = mapMessageStatus(p, viewer.Iss)
 
 	case *model.MessageDeleted:
-		res.Payload[EventMessageDeleted.String()] = mapMessageDeleted(p)
+		res.Payload[EventMessageDeleted.String()] = mapMessageDeleted(p, viewer.Iss)
 
 	case *model.MessageReaction:
-		res.Payload[EventMessageReaction.String()] = mapReaction(p, viewer)
+		res.Payload[EventMessageReaction.String()] = mapReaction(p, viewer.ContactID)
 
 	case *model.Typing:
-		res.Payload["typing_event"] = mapTyping(p)
+		res.Payload["typing_event"] = mapTyping(p, viewer.Iss)
 
 	case *model.ThreadTagsChanged:
 		res.Payload[EventThreadTagsChanged.String()] = p
@@ -103,10 +103,10 @@ func (m *Marshaller) Marshal(ev event.Eventer, viewer uuid.UUID) (any, error) {
 		return nil, err
 	}
 
-	// 5. [CACHE] Store for reuse across concurrent WebSocket streams. Skipped for
-	// per-viewer payloads, whose bytes differ between recipients.
+	// 5. [CACHE] Store for reuse across concurrent WebSocket streams of the same
+	// reader class. Skipped for per-viewer payloads, whose bytes differ between recipients.
 	if !perViewer {
-		ev.SetCached(data)
+		ev.SetCached(variant, data)
 	}
 
 	return data, nil

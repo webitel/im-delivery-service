@@ -25,7 +25,7 @@ func TestMarshalMemberJoined(t *testing.T) {
 	ev := event.NewMemberEvent(member, contactID, event.MemberAdded)
 	m := New()
 
-	got, err := m.Marshal(ev, contactID)
+	got, err := m.Marshal(ev, model.Viewer{ContactID: contactID})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestMarshalMemberLeft(t *testing.T) {
 	ev := event.NewMemberEvent(member, contactID, event.MemberLeft)
 	m := New()
 
-	got, err := m.Marshal(ev, contactID)
+	got, err := m.Marshal(ev, model.Viewer{ContactID: contactID})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

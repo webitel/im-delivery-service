@@ -11,6 +11,7 @@ type WSMessageEdited struct {
 	Body      string         `json:"body"`
 	Type      string         `json:"type"`
 	Version   int32          `json:"version,omitempty"`
+	Seq       int64          `json:"seq,omitempty"`
 	CreatedAt int64          `json:"created_at"`
 	EditedAt  int64          `json:"edited_at"`
 	Metadata  map[string]any `json:"metadata,omitempty"`
@@ -26,6 +27,7 @@ func mapMessageEdited(m *model.MessageEdited) *WSMessageEdited {
 		Body:      m.Text,
 		Type:      m.Type,
 		Version:   m.Version,
+		Seq:       m.Seq,
 		CreatedAt: m.CreatedAt,
 		EditedAt:  m.EditedAt,
 		Metadata:  m.Metadata,

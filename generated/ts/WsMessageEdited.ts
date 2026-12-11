@@ -7,6 +7,7 @@ class WsMessageEdited {
   private _body?: string;
   private _reservedType?: MessageType;
   private _version?: number;
+  private _seq?: number;
   private _createdAt?: number;
   private _editedAt?: number;
   private _metadata?: Map<string, any>;
@@ -20,6 +21,7 @@ class WsMessageEdited {
     body?: string,
     reservedType?: MessageType,
     version?: number,
+    seq?: number,
     createdAt?: number,
     editedAt?: number,
     metadata?: Map<string, any>,
@@ -32,6 +34,7 @@ class WsMessageEdited {
     this._body = input.body;
     this._reservedType = input.reservedType;
     this._version = input.version;
+    this._seq = input.seq;
     this._createdAt = input.createdAt;
     this._editedAt = input.editedAt;
     this._metadata = input.metadata;
@@ -56,6 +59,9 @@ class WsMessageEdited {
 
   get version(): number | undefined { return this._version; }
   set version(version: number | undefined) { this._version = version; }
+
+  get seq(): number | undefined { return this._seq; }
+  set seq(seq: number | undefined) { this._seq = seq; }
 
   get createdAt(): number | undefined { return this._createdAt; }
   set createdAt(createdAt: number | undefined) { this._createdAt = createdAt; }

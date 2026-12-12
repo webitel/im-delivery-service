@@ -5,8 +5,10 @@ import "github.com/webitel/im-delivery-service/internal/domain/model"
 // WSVariables represents the cleaned variables payload for WebSocket clients.
 // We removed DomainID, ThreadID, and ContactID as they were redundant/empty.
 type WSVariables struct {
-	Variables model.VariablesMap `json:"variables,omitempty"`
-	Action    string             `json:"action"`
+	ThreadID       string             `json:"thread_id,omitempty"`
+	ConversationID string             `json:"conversation_id,omitempty"`
+	Variables      model.VariablesMap `json:"variables,omitempty"`
+	Action         string             `json:"action"`
 }
 
 // mapVariables converts domain model.VariablesPayload to a minimal WSVariables DTO.
@@ -22,7 +24,9 @@ func mapVariables(p *model.VariablesPayload) *WSVariables {
 	}
 
 	return &WSVariables{
-		Variables: p.Variables,
-		Action:    action,
+		ThreadID:       p.ThreadID,
+		ConversationID: p.ConversationID,
+		Variables:      p.Variables,
+		Action:         action,
 	}
 }

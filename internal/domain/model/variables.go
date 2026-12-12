@@ -13,6 +13,7 @@ type VariableEntry struct {
 	Value any    `json:"value"`
 	SetBy string `json:"set_by"`
 	SetAt string `json:"set_at"`
+	Scope string `json:"scope,omitempty"`
 }
 
 type VariablesMap map[string]VariableEntry
@@ -24,8 +25,10 @@ type VariablesPayload struct {
 	ContactID string `json:"-"`
 
 	// Data for the client
-	Variables VariablesMap `json:"variables"`
-	Action    string       `json:"action"`
+	ThreadID       string       `json:"thread_id,omitempty"`
+	ConversationID string       `json:"conversation_id,omitempty"`
+	Variables      VariablesMap `json:"variables"`
+	Action         string       `json:"action"`
 }
 
 // RoutingKey satisfies the Routable interface.

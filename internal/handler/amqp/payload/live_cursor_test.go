@@ -29,3 +29,27 @@ func TestMessageStatusV1_UnreadCount(t *testing.T) {
 		t.Fatalf("unread_count = %v, want 0", got.UnreadCount)
 	}
 }
+
+func TestMessageCreatedV1_Conversation(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "message in a conversation", raw: `{"conversation_id":"0193a7d9-02c4-7b1a-8e55-6f0a2d3c4b11"}`, want: "0193a7d9-02c4-7b1a-8e55-6f0a2d3c4b11"},
+		{name: "message outside any conversation", raw: `{}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var in MessageCreatedV1
+			if err := json.Unmarshal([]byte(tt.raw), &in); err != nil {
+				t.Fatal(err)
+			}
+
+			if got := in.ToDomain().ConversationID; got != tt.want {
+				t.Fatalf("conversation = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

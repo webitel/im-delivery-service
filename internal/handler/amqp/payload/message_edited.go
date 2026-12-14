@@ -19,7 +19,8 @@ type MessageEditedV1 struct {
 	OccurredAt string         `json:"occurred_at"`
 	Metadata   map[string]any `json:"metadata,omitempty"`
 
-	UpdatesCursor string `json:"updates_cursor"`
+	ConversationID string `json:"conversation_id,omitempty"`
+	UpdatesCursor  string `json:"updates_cursor"`
 }
 
 func (d *MessageEditedV1) ToDomain() *model.MessageEdited {
@@ -42,7 +43,8 @@ func (d *MessageEditedV1) ToDomain() *model.MessageEdited {
 		CreatedAt: createdAt,
 		EditedAt:  editedAt,
 
-		UpdatesCursor: d.UpdatesCursor,
+		UpdatesCursor:  d.UpdatesCursor,
+		ConversationID: d.ConversationID,
 		EditedBy: model.Peer{
 			ID:       util.SafeParseUUID(d.EditedBy.ContactID),
 			MemberID: d.EditedBy.MemberID,

@@ -16,7 +16,8 @@ type WSMessageEdited struct {
 	EditedAt  int64          `json:"edited_at"`
 	Metadata  map[string]any `json:"metadata,omitempty"`
 
-	UpdatesCursor string `json:"updates_cursor,omitempty"`
+	UpdatesCursor  string `json:"updates_cursor,omitempty"`
+	ConversationID string `json:"conversation_id,omitempty"`
 }
 
 func mapMessageEdited(m *model.MessageEdited, viewerIss string) *WSMessageEdited {
@@ -32,6 +33,7 @@ func mapMessageEdited(m *model.MessageEdited, viewerIss string) *WSMessageEdited
 		EditedAt:  m.EditedAt,
 		Metadata:  m.Metadata,
 
-		UpdatesCursor: m.UpdatesCursor,
+		UpdatesCursor:  m.UpdatesCursor,
+		ConversationID: m.ConversationID,
 	}
 }

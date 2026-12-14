@@ -210,7 +210,8 @@ func marshalMessageEditedPayload(m *model.MessageEdited, viewerIss string) *impb
 			Version:   m.Version,
 			Seq:       m.Seq,
 
-			UpdatesCursor: m.UpdatesCursor,
+			UpdatesCursor:  m.UpdatesCursor,
+			ConversationId: m.ConversationID,
 		},
 	}
 }

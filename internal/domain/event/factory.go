@@ -1,6 +1,7 @@
 package event
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -34,7 +35,17 @@ func NewMessageEvent(
 			// data block (chat.id / message.id); see FillFromEvent.
 			"chat.id":    msg.ThreadID.String(),
 			"message.id": msg.ID.String(),
+			// [WEB_PUSH] Raw fields the web payload is built from (see model.NewWebPayload).
+			"message.type":       msg.Type,
+			"message.text":       msg.Text,
+			"message.created_at": strconv.FormatInt(msg.CreatedAt, 10),
+			"sender.id":          msg.From.ID.String(),
 		},
+	}
+
+	if name, count := fileSummary(msg); count > 0 {
+		e.Metadata["file.name"] = name
+		e.Metadata["file.count"] = strconv.Itoa(count)
 	}
 
 	for _, apply := range opts {
@@ -42,6 +53,19 @@ func NewMessageEvent(
 	}
 
 	return e
+}
+
+// fileSummary returns the first attachment name and the attachment count.
+func fileSummary(msg *model.Message) (string, int) {
+	if count := len(msg.Images); count > 0 {
+		return msg.Images[0].Name, count
+	}
+
+	if count := len(msg.Documents); count > 0 {
+		return msg.Documents[0].Name, count
+	}
+
+	return "", 0
 }
 
 // [NEW_MESSAGE_EDITED_EVENT] Factory for message edits. Unlike a new message,

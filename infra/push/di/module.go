@@ -8,6 +8,7 @@ import (
 	"github.com/webitel/im-delivery-service/infra/push"
 	"github.com/webitel/im-delivery-service/infra/push/apns"
 	"github.com/webitel/im-delivery-service/infra/push/fcm"
+	"github.com/webitel/im-delivery-service/infra/push/web"
 	"github.com/webitel/im-delivery-service/internal/service"
 )
 
@@ -41,6 +42,14 @@ var Module = fx.Module("push_infrastructure",
 		fx.Annotate(
 			func(log *slog.Logger) push.Provider {
 				return apns.NewProvider(log)
+			},
+			fx.ResultTags(`group:"push_drivers"`),
+		),
+
+		// [WEB_DRIVER]
+		fx.Annotate(
+			func(log *slog.Logger) push.Provider {
+				return web.NewProvider(log)
 			},
 			fx.ResultTags(`group:"push_drivers"`),
 		),

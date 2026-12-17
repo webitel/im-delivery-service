@@ -151,3 +151,17 @@ func (c *Client) Close() error {
 
 	return nil
 }
+
+func (c *Client) GetWebPushKey(ctx context.Context, in *authv1.GetWebPushKeyRequest, opts ...grpc.CallOption) (*authv1.GetWebPushKeyResponse, error) {
+	var resp *authv1.GetWebPushKeyResponse
+
+	err := c.rpc.Execute(ctx, func(api authv1.AccountClient) error {
+		var err error
+
+		resp, err = api.GetWebPushKey(ctx, in, opts...)
+
+		return err
+	})
+
+	return resp, err
+}

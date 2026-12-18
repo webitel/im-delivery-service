@@ -9,6 +9,7 @@ import (
 	"github.com/webitel/im-delivery-service/infra/push/apns"
 	"github.com/webitel/im-delivery-service/infra/push/fcm"
 	"github.com/webitel/im-delivery-service/infra/push/web"
+	"github.com/webitel/im-delivery-service/internal/crypto"
 	"github.com/webitel/im-delivery-service/internal/service"
 )
 
@@ -49,7 +50,7 @@ var Module = fx.Module("push_infrastructure",
 		// [WEB_DRIVER]
 		fx.Annotate(
 			func(log *slog.Logger) push.Provider {
-				return web.NewProvider(log)
+				return web.NewProvider(log).WithDecrypter(crypto.NewDecrypter(log))
 			},
 			fx.ResultTags(`group:"push_drivers"`),
 		),

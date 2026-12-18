@@ -148,10 +148,14 @@ func (s *DeviceService) apply(d *model.Device, ps *adminv1.PUSHServiceClient) {
 			d.PushConfig.Proxy = web.GetProxy()
 		}
 	case ProviderWEB:
-		if web := ps.GetWeb(); web != nil {
-			d.PushConfig.Proxy = web.GetProxy()
-			d.PushConfig.Credentials = web.GetToken()
+		keys := ps.GetWebPush()
+		if keys == nil {
+			break
 		}
+
+		d.PushConfig.VAPIDPublic = keys.GetPublicKey()
+		d.PushConfig.VAPIDPrivate = keys.GetPrivateKey()
+		d.PushConfig.VAPIDSubject = keys.GetSubject()
 	}
 }
 

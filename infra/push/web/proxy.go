@@ -40,6 +40,14 @@ func (p *Provider) Send(ctx context.Context, req *model.PushRequest) error {
 	}
 
 	for _, device := range req.Devices {
+		if device.PushType == directKind {
+			if err := p.sendDirect(ctx, device, outgoing{body: body, topic: payload.ThreadID}); err != nil {
+				failed = err
+			}
+
+			continue
+		}
+
 		if device.PushType != proxyKind {
 			continue
 		}

@@ -30,6 +30,8 @@ type PushRequest struct {
 	Data       map[string]string
 	IsSilent   bool
 	CollapseID string
+	// Metadata is the source event metadata; the web senders build their payload from it.
+	Metadata map[string]string
 }
 
 // FillFromEvent populates the PushRequest fields using data from the domain event.
@@ -43,6 +45,7 @@ func (r *PushRequest) FillFromEvent(ev pushSource) {
 	r.CollapseID = ev.GetID()
 
 	meta := ev.GetMetadata()
+	r.Metadata = meta
 
 	// Resolve human-readable text based on event type and metadata.
 	r.Title, r.Body = formatNotification(ev.GetKindName(), meta)

@@ -5,13 +5,18 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/webitel/im-delivery-service/internal/crypto"
 )
 
-const testKeyring = "correct-horse-battery-staple!"
+const (
+	testKeyring = "correct-horse-battery-staple!"
+	childEnv    = "CRYPTO_TEST_CHILD"
+)
 
 // A value sealed with the keyring (`cbox:`) opens back to the same text.
 func TestFromKeyringRoundTrip(t *testing.T) {
@@ -57,8 +62,13 @@ func TestNewDecrypterPlaintext(t *testing.T) {
 }
 
 // AC-S10-5: without a keyring there is no decrypter and exactly one startup error.
+// The default keyring is resolved once per process, so the check runs in a fresh child process.
 func TestNewDecrypterWithoutKeyring(t *testing.T) {
-	t.Setenv("CRYPTO_CIPHER_KEYRING", "")
+	if os.Getenv(childEnv) == "" {
+		runChild(t, "^TestNewDecrypterWithoutKeyring$")
+
+		return
+	}
 
 	buf := &bytes.Buffer{}
 
@@ -78,5 +88,24 @@ func TestNewDecrypterWithoutKeyring(t *testing.T) {
 
 	if errs != 1 {
 		t.Fatalf("error records = %d, want 1: %s", errs, buf)
+	}
+}
+
+// runChild reruns one test in a new process with no keyring: no inline value, no key file
+// and an empty crypto dir, so the system `.cipher` file is not found either.
+func runChild(t *testing.T, pattern string) {
+	t.Helper()
+
+	cmd := exec.Command(os.Args[0], "-test.run="+pattern, "-test.v")
+
+	cmd.Env = append(os.Environ(),
+		childEnv+"=1",
+		"CRYPTO_CIPHER_KEYRING=",
+		"CRYPTO_CIPHER_KEYFILE=",
+		"CRYPTO_DIR="+t.TempDir(),
+	)
+
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("child test failed: %v\n%s", err, out)
 	}
 }

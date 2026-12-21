@@ -72,7 +72,7 @@ func (p *Provider) sendDirect(ctx context.Context, device model.Device, msg outg
 			P256dh: base64.RawURLEncoding.EncodeToString(sub.GetKey().GetP256Dh()),
 		},
 	}, &webpush.Options{
-		HTTPClient: p.client,
+		HTTPClient: p.direct,
 		// The library prepends "mailto:" to any non-https subject.
 		Subscriber:      strings.TrimPrefix(cfg.VAPIDSubject, "mailto:"),
 		VAPIDPublicKey:  cfg.VAPIDPublic,

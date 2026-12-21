@@ -50,7 +50,7 @@ var Module = fx.Module("push_infrastructure",
 		// [WEB_DRIVER]
 		fx.Annotate(
 			func(log *slog.Logger) push.Provider {
-				return web.NewProvider(log).WithDecrypter(crypto.NewDecrypter(log))
+				return web.NewProvider(log).WithPublicOnly().WithDecrypter(crypto.NewDecrypter(log))
 			},
 			fx.ResultTags(`group:"push_drivers"`),
 		),

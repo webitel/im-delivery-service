@@ -3,7 +3,10 @@ package web
 import (
 	"log/slog"
 	"net/http"
-	"sync"
+	"time"
+
+	lru "github.com/hashicorp/golang-lru/v2"
+	"golang.org/x/sync/singleflight"
 )
 
 const Name = "web"
@@ -14,15 +17,29 @@ type Provider struct {
 	client *http.Client // admin-configured proxy
 	direct *http.Client // client-supplied push endpoints
 
-	decrypter Decrypter
-	signers   sync.Map // appID+sealed key -> base64url private key
+	keys    KeySource
+	now     func() time.Time
+	signers *lru.Cache[string, string]  // appID+public key -> base64url private key
+	failed  *lru.Cache[string, failure] // appID -> recent key failure
+	flight  singleflight.Group
+}
+
+type failure struct {
+	at  time.Time
+	err error
 }
 
 func NewProvider(log *slog.Logger) *Provider {
+	signers, _ := lru.New[string, string](keyCache)
+	failed, _ := lru.New[string, failure](keyCache)
+
 	return &Provider{
-		log:    log.With("component", "push.web"),
-		client: newClient(nil),
-		direct: newClient(nil),
+		log:     log.With("component", "push.web"),
+		client:  newClient(nil),
+		direct:  newClient(nil),
+		now:     time.Now,
+		signers: signers,
+		failed:  failed,
 	}
 }
 

@@ -154,7 +154,6 @@ func (s *DeviceService) apply(d *model.Device, ps *adminv1.PUSHServiceClient) {
 		}
 
 		d.PushConfig.VAPIDPublic = keys.GetPublicKey()
-		d.PushConfig.VAPIDPrivate = keys.GetPrivateKey()
 		d.PushConfig.VAPIDSubject = keys.GetSubject()
 	}
 }

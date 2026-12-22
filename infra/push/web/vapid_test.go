@@ -14,13 +14,16 @@ import (
 	"encoding/asn1"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"math/big"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	adminv1 "github.com/webitel/im-delivery-service/gen/go/admin/v1"
 	authv1 "github.com/webitel/im-delivery-service/gen/go/auth/v1"
 	"github.com/webitel/im-delivery-service/internal/domain/model"
 )
@@ -28,35 +31,38 @@ import (
 const (
 	directType = "web"
 	subject    = "mailto:push@example.com"
-	sealedKey  = "cbox:sealed"
 )
 
 var b64 = base64.RawURLEncoding
 
-// fakeDecrypter stands in for the keyring: known `cbox:` values decrypt to a raw key,
-// anything else is reported as not encrypted; calls are counted per value.
-type fakeDecrypter struct {
-	keys  map[string][]byte
+// fakeKeys stands in for the account C7 call: it serves the key pair per app and counts calls.
+type fakeKeys struct {
+	keys  map[string]*adminv1.PushWebPushClient
 	calls map[string]int
 	err   error
 }
 
-func newDecrypter(keys map[string][]byte) *fakeDecrypter {
-	return &fakeDecrypter{keys: keys, calls: map[string]int{}}
+func newKeys(keys map[string]*adminv1.PushWebPushClient) *fakeKeys {
+	return &fakeKeys{keys: keys, calls: map[string]int{}}
 }
 
-func (f *fakeDecrypter) DecryptText(_ context.Context, text string) ([]byte, bool, error) {
-	f.calls[text]++
+func (f *fakeKeys) WebPushKey(_ context.Context, appID string) (*adminv1.PushWebPushClient, error) {
+	f.calls[appID]++
 
 	if f.err != nil {
-		return nil, false, f.err
+		return nil, f.err
 	}
 
-	if key, ok := f.keys[text]; ok {
-		return key, true, nil
+	if key, ok := f.keys[appID]; ok {
+		return key, nil
 	}
 
-	return []byte(text), false, nil
+	return nil, status.Error(codes.NotFound, "NO_WEB_PUSH_KEY")
+}
+
+// secret is the C7 answer for a key pair: base64url private scalar as account returns it.
+func secret(keys vapidKeys) *adminv1.PushWebPushClient {
+	return &adminv1.PushWebPushClient{PublicKey: keys.public, PrivateKey: b64.EncodeToString(keys.raw), Subject: subject}
 }
 
 // browser plays the subscribing browser: its ECDH key pair and auth secret are what
@@ -166,8 +172,8 @@ func newVAPID(t *testing.T) vapidKeys {
 	return vapidKeys{public: b64.EncodeToString(key.PublicKey().Bytes()), raw: key.Bytes()}
 }
 
-// directDevice is a browser device of app appID; private is the stored private key (`cbox:` or not).
-func directDevice(token, appID string, keys vapidKeys, private string) model.Device {
+// directDevice is a browser device of app appID; the private key is never part of the device.
+func directDevice(token, appID string, keys vapidKeys) model.Device {
 	return model.Device{
 		AppID:     appID,
 		PushType:  directType,
@@ -175,7 +181,6 @@ func directDevice(token, appID string, keys vapidKeys, private string) model.Dev
 		Platform:  model.PlatformWeb,
 		PushConfig: model.PushConfig{
 			VAPIDPublic:  keys.public,
-			VAPIDPrivate: private,
 			VAPIDSubject: subject,
 		},
 	}
@@ -242,17 +247,17 @@ func verifyAuth(t *testing.T, header, public string) claims {
 	return c
 }
 
-// AC-S10-1: one encrypted, VAPID-signed POST to the subscription endpoint; the browser can
+// AC-S10-1, AC-S14-1: one encrypted, VAPID-signed POST to the subscription endpoint; the browser can
 // decrypt the body back to the same JSON the proxy mode sends.
 func TestDirectSendVAPID(t *testing.T) {
 	push := newFakeProxy(t, http.StatusCreated)
 	keys, br := newVAPID(t), newBrowser(t)
-	// The browser is subscribed at the fake push service; the app key is stored sealed.
+	// The browser is subscribed at the fake push service; account serves the app key.
 	endpoint := push.URL + "/wpush/abc"
-	req := request(directDevice(br.token(t, endpoint), "app", keys, sealedKey))
-	dec := newDecrypter(map[string][]byte{sealedKey: keys.raw})
+	req := request(directDevice(br.token(t, endpoint), "app", keys))
+	src := newKeys(map[string]*adminv1.PushWebPushClient{"app": secret(keys)})
 
-	if err := NewProvider(logger(&bytes.Buffer{})).WithDecrypter(dec).Send(context.Background(), req); err != nil {
+	if err := NewProvider(logger(&bytes.Buffer{})).WithKeys(src).Send(context.Background(), req); err != nil {
 		t.Fatalf("send: %v", err)
 	}
 
@@ -297,62 +302,178 @@ func TestDirectSendVAPID(t *testing.T) {
 	}
 }
 
-// AC-S10-2: the private key is decrypted once per app/key and then served from the cache.
-func TestDirectSendDecryptsOncePerKey(t *testing.T) {
+// AC-S14-2: the key is fetched once per app/public key and then served from the cache.
+func TestDirectSendFetchesOncePerKey(t *testing.T) {
 	push := newFakeProxy(t, http.StatusCreated)
 	first, second, br := newVAPID(t), newVAPID(t), newBrowser(t)
-	dec := newDecrypter(map[string][]byte{"cbox:one": first.raw, "cbox:two": second.raw})
-	prov := NewProvider(logger(&bytes.Buffer{})).WithDecrypter(dec)
+	src := newKeys(map[string]*adminv1.PushWebPushClient{"a1": secret(first), "a2": secret(second)})
+	prov := NewProvider(logger(&bytes.Buffer{})).WithKeys(src)
 	token := br.token(t, push.URL+"/p")
 
-	// Three sends for app a1 with the same sealed key.
+	// Three sends for app a1 with the same public key.
 	for range 3 {
-		if err := prov.Send(context.Background(), request(directDevice(token, "a1", first, "cbox:one"))); err != nil {
+		if err := prov.Send(context.Background(), request(directDevice(token, "a1", first))); err != nil {
 			t.Fatalf("send: %v", err)
 		}
 	}
 
-	// The key was decrypted once; later sends used the cached signer.
-	if dec.calls["cbox:one"] != 1 {
-		t.Fatalf("decrypt calls = %d, want 1", dec.calls["cbox:one"])
+	if src.calls["a1"] != 1 {
+		t.Fatalf("C7 calls = %d, want 1", src.calls["a1"])
 	}
 
-	// Another app/key is decrypted separately and does not reuse a1's key.
-	if err := prov.Send(context.Background(), request(directDevice(token, "a2", second, "cbox:two"))); err != nil {
+	// Another app is fetched separately.
+	if err := prov.Send(context.Background(), request(directDevice(token, "a2", second))); err != nil {
 		t.Fatalf("send: %v", err)
 	}
 
-	if dec.calls["cbox:two"] != 1 || len(push.requests()) != 4 {
-		t.Fatalf("calls = %v, requests = %d", dec.calls, len(push.requests()))
+	if src.calls["a2"] != 1 || len(push.requests()) != 4 {
+		t.Fatalf("calls = %v, requests = %d", src.calls, len(push.requests()))
 	}
 }
 
-// AC-S10-2: a private key without the `cbox:` frame is an error, not a legacy value.
-func TestDirectSendPlaintextKeyRejected(t *testing.T) {
-	push, proxy := newFakeProxy(t, http.StatusCreated), newFakeProxy(t, http.StatusCreated)
-	buf := &bytes.Buffer{}
-	keys, br := newVAPID(t), newBrowser(t)
-	// The stored private key is plain base64url, without the `cbox:` frame.
-	plain := b64.EncodeToString(keys.raw)
-	direct := directDevice(br.token(t, push.URL+"/p"), "app", keys, plain)
+// AC-S14-2: a rotated public key for the same app is a cache miss and triggers a new C7 call.
+func TestDirectSendRotatedKeyRefetches(t *testing.T) {
+	push := newFakeProxy(t, http.StatusCreated)
+	old, rotated, br := newVAPID(t), newVAPID(t), newBrowser(t)
+	src := newKeys(map[string]*adminv1.PushWebPushClient{"app": secret(old)})
+	prov := NewProvider(logger(&bytes.Buffer{})).WithKeys(src)
+	token := br.token(t, push.URL+"/p")
 
-	// The same user also has a proxy device; one event goes to both.
-	prov := NewProvider(logger(buf)).WithDecrypter(newDecrypter(nil))
-	if err := prov.Send(context.Background(), request(direct, device(proxy.URL, "tok"))); err != nil {
+	if err := prov.Send(context.Background(), request(directDevice(token, "app", old))); err != nil {
 		t.Fatalf("send: %v", err)
 	}
 
-	// Direct is refused, proxy still delivered, and the reason is logged as an error.
-	if len(push.requests()) != 0 {
-		t.Fatal("plaintext private key must not be used")
+	// Account now holds the rotated pair and the device config carries the new public key.
+	src.keys["app"] = secret(rotated)
+
+	if err := prov.Send(context.Background(), request(directDevice(token, "app", rotated))); err != nil {
+		t.Fatalf("send: %v", err)
 	}
 
-	if len(proxy.requests()) != 1 {
-		t.Fatalf("proxy requests = %d, want 1", len(proxy.requests()))
+	if src.calls["app"] != 2 || len(push.requests()) != 2 {
+		t.Fatalf("calls = %d, requests = %d, want 2 and 2", src.calls["app"], len(push.requests()))
 	}
 
-	if !strings.Contains(buf.String(), `"level":"ERROR"`) {
-		t.Fatalf("error expected: %s", buf)
+	last := push.requests()[1]
+	verifyAuth(t, last.header.Get("Authorization"), rotated.public)
+}
+
+// AC-S14-3: every C7 failure skips the direct push with ERROR WEB_VAPID_KEY_FAILED and the gRPC
+// code, keeps proxy devices working, returns nil and is not retried within the negative cache.
+func TestDirectSendKeyFailure(t *testing.T) {
+	keys := newVAPID(t)
+	other := newVAPID(t)
+
+	tests := map[string]struct {
+		src  func() *fakeKeys
+		code string
+	}{
+		"unavailable": {func() *fakeKeys {
+			k := newKeys(nil)
+			k.err = status.Error(codes.Unavailable, "down")
+
+			return k
+		}, "Unavailable"},
+		"not found": {func() *fakeKeys { return newKeys(nil) }, "NotFound"},
+		"permission denied": {func() *fakeKeys {
+			k := newKeys(nil)
+			k.err = status.Error(codes.PermissionDenied, "no")
+
+			return k
+		}, "PermissionDenied"},
+		"empty key": {func() *fakeKeys {
+			return newKeys(map[string]*adminv1.PushWebPushClient{"app": {PublicKey: keys.public, Subject: subject}})
+		}, ""},
+		"public key mismatch": {func() *fakeKeys {
+			return newKeys(map[string]*adminv1.PushWebPushClient{"app": secret(other)})
+		}, ""},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			push, proxy := newFakeProxy(t, http.StatusCreated), newFakeProxy(t, http.StatusCreated)
+			buf := &bytes.Buffer{}
+			br := newBrowser(t)
+			src := tt.src()
+			direct := directDevice(br.token(t, push.URL+"/p"), "app", keys)
+			prov := NewProvider(logger(buf)).WithKeys(src)
+
+			if err := prov.Send(context.Background(), request(direct, device(proxy.URL, "tok"))); err != nil {
+				t.Fatalf("send must return nil, got %v", err)
+			}
+
+			if len(push.requests()) != 0 {
+				t.Fatal("no direct request expected")
+			}
+
+			if len(proxy.requests()) != 1 {
+				t.Fatalf("proxy requests = %d, want 1", len(proxy.requests()))
+			}
+
+			out := buf.String()
+			if !strings.Contains(out, "WEB_VAPID_KEY_FAILED") || !strings.Contains(out, `"level":"ERROR"`) {
+				t.Fatalf("error expected: %s", out)
+			}
+
+			if tt.code != "" && !strings.Contains(out, tt.code) {
+				t.Fatalf("gRPC code %s missing in log: %s", tt.code, out)
+			}
+
+			// A second event within 30 s does not call C7 again.
+			if err := prov.Send(context.Background(), request(direct)); err != nil {
+				t.Fatalf("send: %v", err)
+			}
+
+			if src.calls["app"] != 1 || len(push.requests()) != 0 {
+				t.Fatalf("calls = %d, requests = %d, want 1 and 0", src.calls["app"], len(push.requests()))
+			}
+		})
+	}
+}
+
+// AC-S14-3: the negative cache lasts 30 s; after that C7 is called again and a recovered key is used.
+func TestDirectSendNegativeCacheExpires(t *testing.T) {
+	push := newFakeProxy(t, http.StatusCreated)
+	keys, br := newVAPID(t), newBrowser(t)
+	src := newKeys(nil)
+	src.err = status.Error(codes.Unavailable, "down")
+
+	now := time.Now()
+	prov := NewProvider(logger(&bytes.Buffer{})).WithKeys(src).WithClock(func() time.Time { return now })
+	req := request(directDevice(br.token(t, push.URL+"/p"), "app", keys))
+
+	send := func() {
+		t.Helper()
+
+		if err := prov.Send(context.Background(), req); err != nil {
+			t.Fatalf("send: %v", err)
+		}
+	}
+
+	send()
+	send()
+
+	if src.calls["app"] != 1 {
+		t.Fatalf("calls = %d, want 1", src.calls["app"])
+	}
+
+	now = now.Add(29 * time.Second)
+
+	send()
+
+	if src.calls["app"] != 1 {
+		t.Fatalf("calls after 29s = %d, want 1", src.calls["app"])
+	}
+
+	// Account recovers and the window has passed.
+	src.err = nil
+	src.keys = map[string]*adminv1.PushWebPushClient{"app": secret(keys)}
+	now = now.Add(2 * time.Second)
+
+	send()
+
+	if src.calls["app"] != 2 || len(push.requests()) != 1 {
+		t.Fatalf("calls = %d, requests = %d, want 2 and 1", src.calls["app"], len(push.requests()))
 	}
 }
 
@@ -362,7 +483,7 @@ func TestDirectSendSkipped(t *testing.T) {
 	keys := newVAPID(t)
 
 	tests := map[string]func(d *model.Device){
-		"no keys":       func(d *model.Device) { d.PushConfig.VAPIDPublic, d.PushConfig.VAPIDPrivate = "", "" },
+		"no keys":       func(d *model.Device) { d.PushConfig.VAPIDPublic = "" },
 		"empty subject": func(d *model.Device) { d.PushConfig.VAPIDSubject = "" },
 	}
 
@@ -373,11 +494,11 @@ func TestDirectSendSkipped(t *testing.T) {
 			br := newBrowser(t)
 
 			// Start from a valid direct device, then remove keys or subject.
-			direct := directDevice(br.token(t, push.URL+"/p"), "app", keys, sealedKey)
+			direct := directDevice(br.token(t, push.URL+"/p"), "app", keys)
 			mutate(&direct)
 
-			dec := newDecrypter(map[string][]byte{sealedKey: keys.raw})
-			prov := NewProvider(logger(buf)).WithDecrypter(dec)
+			src := newKeys(map[string]*adminv1.PushWebPushClient{"app": secret(keys)})
+			prov := NewProvider(logger(buf)).WithKeys(src)
 
 			if err := prov.Send(context.Background(), request(direct, device(proxy.URL, "tok"))); err != nil {
 				t.Fatalf("send: %v", err)
@@ -392,6 +513,10 @@ func TestDirectSendSkipped(t *testing.T) {
 				t.Fatalf("proxy requests = %d, want 1", len(proxy.requests()))
 			}
 
+			if src.calls["app"] != 0 {
+				t.Fatalf("C7 must not be called for an unconfigured app, calls = %d", src.calls["app"])
+			}
+
 			if !strings.Contains(buf.String(), `"level":"WARN"`) {
 				t.Fatalf("warning expected: %s", buf)
 			}
@@ -399,41 +524,14 @@ func TestDirectSendSkipped(t *testing.T) {
 	}
 }
 
-// AC-S10-3: a keyring failure logs an error and skips direct push; proxy devices are unaffected.
-func TestDirectSendDecryptFailure(t *testing.T) {
-	push, proxy := newFakeProxy(t, http.StatusCreated), newFakeProxy(t, http.StatusCreated)
-	buf := &bytes.Buffer{}
-	keys, br := newVAPID(t), newBrowser(t)
-
-	// The keyring cannot open the sealed key.
-	dec := newDecrypter(nil)
-	dec.err = errors.New("bad keyring")
-
-	direct := directDevice(br.token(t, push.URL+"/p"), "app", keys, sealedKey)
-	_ = NewProvider(logger(buf)).WithDecrypter(dec).Send(context.Background(), request(direct, device(proxy.URL, "tok")))
-
-	// No direct request, proxy device still sent, error logged.
-	if len(push.requests()) != 0 {
-		t.Fatal("no request expected on decryption failure")
-	}
-
-	if len(proxy.requests()) != 1 {
-		t.Fatalf("proxy requests = %d, want 1", len(proxy.requests()))
-	}
-
-	if !strings.Contains(buf.String(), `"level":"ERROR"`) {
-		t.Fatalf("error expected: %s", buf)
-	}
-}
-
 // AC-S10-4: push services answer 201 Created on success.
 func TestDirectSendCreatedIsSuccess(t *testing.T) {
 	push := newFakeProxy(t, http.StatusCreated)
 	keys, br := newVAPID(t), newBrowser(t)
-	dev := directDevice(br.token(t, push.URL+"/p"), "app", keys, sealedKey)
-	dec := newDecrypter(map[string][]byte{sealedKey: keys.raw})
+	dev := directDevice(br.token(t, push.URL+"/p"), "app", keys)
+	src := newKeys(map[string]*adminv1.PushWebPushClient{"app": secret(keys)})
 
-	if err := NewProvider(logger(&bytes.Buffer{})).WithDecrypter(dec).Send(context.Background(), request(dev)); err != nil {
+	if err := NewProvider(logger(&bytes.Buffer{})).WithKeys(src).Send(context.Background(), request(dev)); err != nil {
 		t.Fatalf("201 must succeed, got %v", err)
 	}
 
@@ -463,11 +561,11 @@ func TestDirectSendRejected(t *testing.T) {
 			push := newFakeProxy(t, tt.code)
 			buf := &bytes.Buffer{}
 			keys, br := newVAPID(t), newBrowser(t)
-			dev := directDevice(br.token(t, push.URL+"/p"), "app", keys, sealedKey)
-			dec := newDecrypter(map[string][]byte{sealedKey: keys.raw})
+			dev := directDevice(br.token(t, push.URL+"/p"), "app", keys)
+			src := newKeys(map[string]*adminv1.PushWebPushClient{"app": secret(keys)})
 
 			// The fake push service answers with tt.code.
-			if err := NewProvider(logger(buf)).WithDecrypter(dec).Send(context.Background(), request(dev)); err == nil {
+			if err := NewProvider(logger(buf)).WithKeys(src).Send(context.Background(), request(dev)); err == nil {
 				t.Fatal("rejected push must return an error")
 			}
 
@@ -501,19 +599,18 @@ func TestDirectSendRejected(t *testing.T) {
 	}
 }
 
-// AC-S10-5 (provider side): without a decrypter direct devices are skipped, proxy devices still sent.
-func TestDirectSendWithoutDecrypter(t *testing.T) {
+// AC-S14-5: a provider without a key source (no C7 client) skips direct devices; proxy devices still sent.
+func TestDirectSendWithoutKeySource(t *testing.T) {
 	push, proxy := newFakeProxy(t, http.StatusCreated), newFakeProxy(t, http.StatusCreated)
 	keys, br := newVAPID(t), newBrowser(t)
-	direct := directDevice(br.token(t, push.URL+"/p"), "app", keys, sealedKey)
+	direct := directDevice(br.token(t, push.URL+"/p"), "app", keys)
 
-	// No WithDecrypter: delivery started without a keyring (D6).
 	if err := NewProvider(logger(&bytes.Buffer{})).Send(context.Background(), request(direct, device(proxy.URL, "tok"))); err != nil {
 		t.Fatalf("send: %v", err)
 	}
 
 	if len(push.requests()) != 0 {
-		t.Fatal("direct push must be skipped without a keyring")
+		t.Fatal("direct push must be skipped without a key source")
 	}
 
 	if len(proxy.requests()) != 1 {

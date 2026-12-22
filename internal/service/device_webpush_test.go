@@ -1,6 +1,8 @@
 package service
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	adminv1 "github.com/webitel/im-delivery-service/gen/go/admin/v1"
@@ -16,14 +18,13 @@ func TestApplyWebPush(t *testing.T) {
 	svc.apply(&dev, &adminv1.PUSHServiceClient{
 		Web: &adminv1.PushWebProxyClient{Proxy: "https://p/x"},
 		WebPush: &adminv1.PushWebPushClient{
-			PublicKey:  "pub",
-			PrivateKey: "cbox:sealed",
-			Subject:    "mailto:push@example.com",
+			PublicKey: "pub",
+			Subject:   "mailto:push@example.com",
 		},
 	})
 
 	cfg := dev.PushConfig
-	if cfg.VAPIDPublic != "pub" || cfg.VAPIDPrivate != "cbox:sealed" || cfg.VAPIDSubject != "mailto:push@example.com" {
+	if cfg.VAPIDPublic != "pub" || cfg.VAPIDSubject != "mailto:push@example.com" {
 		t.Fatalf("vapid config = %+v", cfg)
 	}
 
@@ -41,7 +42,7 @@ func TestApplyWebPushMissing(t *testing.T) {
 	// The app has only FCM configured, no web_push.
 	svc.apply(&dev, &adminv1.PUSHServiceClient{Fcm: &adminv1.PushFCMServiceClient{Proxy: "https://fcm"}})
 
-	if cfg := dev.PushConfig; cfg.VAPIDPublic != "" || cfg.VAPIDPrivate != "" || cfg.VAPIDSubject != "" {
+	if cfg := dev.PushConfig; cfg.VAPIDPublic != "" || cfg.VAPIDSubject != "" {
 		t.Fatalf("vapid config = %+v, want empty", cfg)
 	}
 }
@@ -53,11 +54,30 @@ func TestApplyWebProxyIgnoresWebPush(t *testing.T) {
 
 	svc.apply(&dev, &adminv1.PUSHServiceClient{
 		Web:     &adminv1.PushWebProxyClient{Proxy: "https://p/x"},
-		WebPush: &adminv1.PushWebPushClient{PublicKey: "pub", PrivateKey: "cbox:sealed", Subject: "mailto:a@b.c"},
+		WebPush: &adminv1.PushWebPushClient{PublicKey: "pub", Subject: "mailto:a@b.c"},
 	})
 
 	// The proxy device gets only the proxy URL; VAPID keys are not handed to it.
-	if dev.PushConfig.Proxy != "https://p/x" || dev.PushConfig.VAPIDPrivate != "" {
+	if dev.PushConfig.Proxy != "https://p/x" {
 		t.Fatalf("config = %+v", dev.PushConfig)
+	}
+}
+
+// AC-S14-4: whatever apply stores on the device (Redis JSON cache) never contains a private key.
+func TestApplyWebPushNoPrivateKey(t *testing.T) {
+	svc := &DeviceService{}
+	dev := model.Device{PushType: ProviderWEB, PushToken: `{"endpoint":"https://push"}`}
+
+	svc.apply(&dev, &adminv1.PUSHServiceClient{
+		WebPush: &adminv1.PushWebPushClient{PublicKey: "pub", PrivateKey: "secret-scalar", Subject: "mailto:a@b.c"},
+	})
+
+	raw, err := json.Marshal(dev)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(string(raw), "secret-scalar") {
+		t.Fatalf("device cache JSON leaks the private key: %s", raw)
 	}
 }

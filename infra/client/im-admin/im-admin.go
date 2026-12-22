@@ -38,6 +38,31 @@ func (c *Client) SearchApps(ctx context.Context, in *adminv1.SearchAppRequest, o
 	return resp, err
 }
 
+// GetWebPushSecret implements [admin.ApplicationsClient].
+func (c *Client) GetWebPushSecret(ctx context.Context, in *adminv1.GetWebPushSecretRequest, opts ...grpc.CallOption) (*adminv1.GetWebPushSecretResponse, error) {
+	var resp *adminv1.GetWebPushSecretResponse
+
+	err := c.rpc.Execute(ctx, func(api adminv1.ApplicationsClient) error {
+		var err error
+
+		resp, err = api.GetWebPushSecret(ctx, in, opts...)
+
+		return err
+	})
+
+	return resp, err
+}
+
+// WebPushKey returns the app's VAPID key pair.
+func (c *Client) WebPushKey(ctx context.Context, appID string) (*adminv1.PushWebPushClient, error) {
+	resp, err := c.GetWebPushSecret(ctx, &adminv1.GetWebPushSecretRequest{AppId: appID})
+	if err != nil {
+		return nil, err
+	}
+
+	return resp.GetWebPush(), nil
+}
+
 // New initializes a resilient gRPC client for the Auth service.
 func New(logger *slog.Logger, discovery discovery.DiscoveryProvider, tls *infratls.Config) (*Client, error) {
 	factory := func(conn *grpc.ClientConn) adminv1.ApplicationsClient {

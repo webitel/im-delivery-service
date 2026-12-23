@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -96,6 +97,12 @@ func (p *Provider) sendDirect(ctx context.Context, device model.Device, msg outg
 		Topic:           strings.ReplaceAll(msg.topic, "-", ""),
 	})
 	if err != nil {
+		// url.Error prints the full URL, and the push endpoint is a secret.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+
 		p.log.Error("WEBPUSH_FAILED", slog.String("app_id", device.AppID), slog.Any("error", err))
 
 		return err

@@ -13,6 +13,9 @@ type PushConfig struct {
 	Proto string `json:"proto,omitempty"`
 	// VoipTopic is the APNs PushKit (VoIP) topic ; default: {Topic}.voip
 	VoipTopic string `json:"voip_topic,omitempty"`
+	// [WEB_PUSH_SPECIFIC] VAPID public key and subject for direct mode.
+	VAPIDPublic  string `json:"vapid_public,omitempty"`
+	VAPIDSubject string `json:"vapid_subject,omitempty"`
 }
 
 // [DEVICE] Represents a single notification target with its specific app configuration.

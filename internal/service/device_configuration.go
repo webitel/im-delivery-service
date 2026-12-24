@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	ProviderFCM  = "fcm"
-	ProviderAPNS = "apn"
-	ProviderWEB  = "web"
+	ProviderFCM      = "fcm"
+	ProviderAPNS     = "apn"
+	ProviderWEB      = "web"
+	ProviderWEBProxy = "web_proxy"
 )
 
 // DeviceProvider defines the contract for user device discovery and synchronization.
@@ -149,11 +150,18 @@ func applyPushConfig(c *model.PushConfig, pushType string, ps *adminv1.PUSHServi
 				c.TeamID = token.GetTeamId()
 			}
 		}
-	case ProviderWEB:
+	case ProviderWEBProxy:
 		if web := ps.GetWeb(); web != nil {
 			c.Proxy = web.GetProxy()
-			c.Credentials = web.GetToken()
 		}
+	case ProviderWEB:
+		keys := ps.GetWebPush()
+		if keys == nil {
+			break
+		}
+
+		c.VAPIDPublic = keys.GetPublicKey()
+		c.VAPIDSubject = keys.GetSubject()
 	}
 }
 
@@ -176,6 +184,8 @@ func (s *DeviceService) toDomain(src *authv1.AuthorizationList) []model.Device {
 			device.PushType, device.PushToken, device.Platform = ProviderFCM, t.Fcm, model.PlatformAndroid
 		case *authv1.PUSHSubscription_Apn:
 			device.PushType, device.PushToken, device.Platform = ProviderAPNS, t.Apn, model.PlatformIOS
+		case *authv1.PUSHSubscription_WebProxyToken:
+			device.PushType, device.PushToken, device.Platform = ProviderWEBProxy, t.WebProxyToken, model.PlatformWeb
 		case *authv1.PUSHSubscription_Web:
 			device.PushType, device.Platform = ProviderWEB, model.PlatformWeb
 			if b, err := json.Marshal(t.Web); err == nil {

@@ -29,21 +29,22 @@ var Module = fx.Module("push_infrastructure",
 			fx.As(new(service.PushProvider)),
 		),
 
+		// [DRIVERS] single instances: the regular and the VoIP PUSH share the
+		// per-App APNs / FCM clients (connections).
+		func(log *slog.Logger) *fcm.Provider { return fcm.NewProvider(log) },
+		func(log *slog.Logger) *apns.Provider { return apns.NewProvider(log) },
+
 		// [FCM_DRIVER]
 		// Registered as a member of "push_drivers" group.
 		fx.Annotate(
-			func(log *slog.Logger) push.Provider {
-				return fcm.NewProvider(log)
-			},
+			func(p *fcm.Provider) push.Provider { return p },
 			fx.ResultTags(`group:"push_drivers"`),
 		),
 
 		// [APNS_DRIVER]
 		// Registered as a member of "push_drivers" group.
 		fx.Annotate(
-			func(log *slog.Logger) push.Provider {
-				return apns.NewProvider(log)
-			},
+			func(p *apns.Provider) push.Provider { return p },
 			fx.ResultTags(`group:"push_drivers"`),
 		),
 
@@ -54,5 +55,13 @@ var Module = fx.Module("push_infrastructure",
 			},
 			fx.ResultTags(`group:"push_drivers"`),
 		),
+
+		// [VOIP_DRIVERS] by the device token type (model.VoipDevice.PushType).
+		func(f *fcm.Provider, a *apns.Provider) map[string]service.VoipSender {
+			return map[string]service.VoipSender{
+				fcm.Name:  f,
+				apns.Name: a,
+			}
+		},
 	),
 )

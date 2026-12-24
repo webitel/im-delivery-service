@@ -21,5 +21,8 @@ var Module = fx.Options(
 		func(rdb *goredis.Client) store.MessageRefTracker {
 			return NewRedisMessageRefTracker(rdb)
 		},
+		func(rdb *goredis.Client) store.VoipCallTracker {
+			return NewRedisVoipCallTracker(rdb)
+		},
 	),
 )

@@ -7,6 +7,7 @@ import (
 	"go.uber.org/fx"
 
 	imadmin "github.com/webitel/im-delivery-service/infra/client/im-admin"
+	imauth "github.com/webitel/im-delivery-service/infra/client/im-auth"
 	imthread "github.com/webitel/im-delivery-service/infra/client/im-thread"
 	"github.com/webitel/im-delivery-service/internal/service"
 )
@@ -115,6 +116,14 @@ var Module = fx.Module(
 			func(c *imadmin.Client) service.AdminAppSearcher { return c },
 			fx.As(new(service.AdminAppSearcher)),
 		),
+
+		// [VOIP] VoIP PUSH (incoming calls) ; voip.v1.Location
+		fx.Annotate(
+			func(c *imauth.Client) service.AuthorizationSearcher { return c },
+			fx.As(new(service.AuthorizationSearcher)),
+		),
+		fx.Annotate(service.NewVoipDeviceService, fx.As(new(service.VoipDeviceProvider))),
+		fx.Annotate(service.NewVoipPushService, fx.As(new(service.VoipPusher))),
 	),
 
 	// [LIFECYCLE_INVOCATION]

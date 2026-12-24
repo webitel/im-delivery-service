@@ -11,6 +11,8 @@ type PushConfig struct {
 	// Proto is the APNs proxy transport: "h2" (default) or "http/1.1". Only
 	// meaningful for a custom proxy endpoint.
 	Proto string `json:"proto,omitempty"`
+	// VoipTopic is the APNs PushKit (VoIP) topic ; default: {Topic}.voip
+	VoipTopic string `json:"voip_topic,omitempty"`
 	// [WEB_PUSH_SPECIFIC] VAPID public key and subject for direct mode.
 	VAPIDPublic  string `json:"vapid_public,omitempty"`
 	VAPIDSubject string `json:"vapid_subject,omitempty"`

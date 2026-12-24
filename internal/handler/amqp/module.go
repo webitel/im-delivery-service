@@ -8,6 +8,7 @@ import (
 	"github.com/ThreeDotsLabs/watermill/message"
 	"go.uber.org/fx"
 
+	"github.com/webitel/im-delivery-service/config"
 	leader "github.com/webitel/im-delivery-service/infra/discovery/consul"
 	pubsubadapter "github.com/webitel/im-delivery-service/internal/adapter/pubsub"
 	"github.com/webitel/im-delivery-service/internal/domain/event"
@@ -53,6 +54,9 @@ type invokeParams struct {
 	Logger    *slog.Logger
 	// [STATE] We inject the concrete Status to update leadership during transitions.
 	Status *leader.Status
+	// [VOIP] OpenSIPS E_IM_PUSH_* events consumer ; voip.enabled
+	Voip   *VoipEventHandler
+	Config *config.Config
 }
 
 var Module = fx.Module("amqp-handler",
@@ -85,6 +89,7 @@ var Module = fx.Module("amqp-handler",
 		),
 
 		NewMessageHandler,
+		NewVoipEventHandler,
 
 		// [ROUTER] Watermill router for handling incoming AMQP messages
 		func(logger *slog.Logger) (*message.Router, error) {
@@ -99,6 +104,7 @@ var Module = fx.Module("amqp-handler",
 		}
 
 		mainCtx, cancelMain := context.WithCancel(context.Background())
+		voipDone := make(chan struct{})
 
 		p.Lifecycle.Append(fx.Hook{
 			OnStart: func(ctx context.Context) error {
@@ -107,6 +113,12 @@ var Module = fx.Module("amqp-handler",
 					if err := p.Router.Run(mainCtx); err != nil {
 						p.Logger.Error("AMQP_ROUTER_STOPPED", slog.Any("err", err))
 					}
+				}()
+
+				// [VOIP] its own router: its subscription failure MUST NOT stop the main one
+				go func() {
+					defer close(voipDone)
+					p.Voip.Run(mainCtx, p.SubProv, p.Config.Voip)
 				}()
 
 				// [ORCHESTRATION] Start the Consul leader election loop
@@ -130,7 +142,14 @@ var Module = fx.Module("amqp-handler",
 			OnStop: func(ctx context.Context) error {
 				cancelMain()
 
-				return p.Router.Close()
+				err := p.Router.Close()
+
+				select {
+				case <-voipDone:
+				case <-ctx.Done():
+				}
+
+				return err
 			},
 		})
 

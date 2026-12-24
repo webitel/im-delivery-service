@@ -35,3 +35,28 @@ func (sp *SubscriberProvider) Build(queue, exchange, routingKey string) (message
 		ExclusiveConsumer: true,  // Single consumer per channel
 	})
 }
+
+// BuildShared creates a subscriber of the queue shared by all the nodes (competing
+// consumers): each message is consumed ONCE, by any node ; survives the node restart.
+// The exchange is passive: NOT declared, owned by the publisher (e.g. OpenSIPS).
+// [args] : the queue arguments (e.g. x-message-ttl, x-expires) ; NOT changeable once declared.
+func (sp *SubscriberProvider) BuildShared(queue, exchange, routingKey string, args map[string]any) (message.Subscriber, error) {
+	return sp.factory.BuildSubscriber("im-delivery-service", &factory.SubscriberConfig{
+		Exchange: factory.ExchangeConfig{
+			Name:    exchange,
+			Type:    "topic",
+			Durable: true,
+			Passive: true,
+		},
+		Queue:      queue,
+		RoutingKey: routingKey,
+
+		// [SHARED_SETTINGS]
+		DurableQueue:      true,
+		AutoDeleteQueue:   false,
+		ExclusiveQueue:    false,
+		ExclusiveConsumer: false,
+		Prefetch:          1, // the event retried (backoff) does NOT hold the others
+		QueueArgs:         args,
+	})
+}

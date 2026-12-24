@@ -125,32 +125,39 @@ func (s *DeviceService) enrich(ctx context.Context, devices []model.Device) []mo
 
 // apply binds provider-specific credentials to the device model.
 func (s *DeviceService) apply(d *model.Device, ps *adminv1.PUSHServiceClient) {
-	switch d.PushType {
+	applyPushConfig(&d.PushConfig, d.PushType, ps)
+}
+
+// applyPushConfig binds the App provider-specific PUSH credentials ; shared by
+// the regular (DeviceService) and the VoIP (VoipDeviceService) PUSH.
+func applyPushConfig(c *model.PushConfig, pushType string, ps *adminv1.PUSHServiceClient) {
+	switch pushType {
 	case ProviderFCM:
 		if fcm := ps.GetFcm(); fcm != nil {
-			d.PushConfig.Proxy = fcm.GetProxy()
-			d.PushConfig.Credentials = fcm.GetAccount()
+			c.Proxy = fcm.GetProxy()
+			c.Credentials = fcm.GetAccount()
 		}
 	case ProviderAPNS:
 		if apn := ps.GetApn(); apn != nil {
-			d.PushConfig.Proxy = apn.GetProxy()
-			d.PushConfig.Proto = apn.GetProto()
+			c.Proxy = apn.GetProxy()
+			c.Proto = apn.GetProto()
 
-			d.PushConfig.Topic = apn.GetTopic()
+			c.Topic = apn.GetTopic()
+			c.VoipTopic = apn.GetVoipTopic()
 			if token := apn.GetToken(); token != nil {
-				d.PushConfig.Credentials = token.GetAuthKey()
-				d.PushConfig.KeyID = token.GetKeyId()
-				d.PushConfig.TeamID = token.GetTeamId()
+				c.Credentials = token.GetAuthKey()
+				c.KeyID = token.GetKeyId()
+				c.TeamID = token.GetTeamId()
 			}
 		}
 	case ProviderWEBProxy:
 		if web := ps.GetWeb(); web != nil {
-			d.PushConfig.Proxy = web.GetProxy()
+			c.Proxy = web.GetProxy()
 		}
 	case ProviderWEB:
 		if web := ps.GetWeb(); web != nil {
-			d.PushConfig.Proxy = web.GetProxy()
-			d.PushConfig.Credentials = web.GetToken()
+			c.Proxy = web.GetProxy()
+			c.Credentials = web.GetToken()
 		}
 	}
 }

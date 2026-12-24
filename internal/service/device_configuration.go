@@ -155,10 +155,13 @@ func applyPushConfig(c *model.PushConfig, pushType string, ps *adminv1.PUSHServi
 			c.Proxy = web.GetProxy()
 		}
 	case ProviderWEB:
-		if web := ps.GetWeb(); web != nil {
-			c.Proxy = web.GetProxy()
-			c.Credentials = web.GetToken()
+		keys := ps.GetWebPush()
+		if keys == nil {
+			break
 		}
+
+		c.VAPIDPublic = keys.GetPublicKey()
+		c.VAPIDSubject = keys.GetSubject()
 	}
 }
 

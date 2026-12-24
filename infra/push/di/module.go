@@ -5,6 +5,7 @@ import (
 
 	"go.uber.org/fx"
 
+	imadmin "github.com/webitel/im-delivery-service/infra/client/im-admin"
 	"github.com/webitel/im-delivery-service/infra/push"
 	"github.com/webitel/im-delivery-service/infra/push/apns"
 	"github.com/webitel/im-delivery-service/infra/push/fcm"
@@ -49,8 +50,8 @@ var Module = fx.Module("push_infrastructure",
 
 		// [WEB_DRIVER]
 		fx.Annotate(
-			func(log *slog.Logger) push.Provider {
-				return web.NewProvider(log)
+			func(log *slog.Logger, admin *imadmin.Client) push.Provider {
+				return web.NewProvider(log).WithPublicOnly().WithKeys(admin)
 			},
 			fx.ResultTags(`group:"push_drivers"`),
 		),

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -40,6 +41,14 @@ func (p *Provider) Send(ctx context.Context, req *model.PushRequest) error {
 	}
 
 	for _, device := range req.Devices {
+		if device.PushType == directKind {
+			if err := p.sendDirect(ctx, device, outgoing{body: body, topic: payload.ThreadID}); err != nil {
+				failed = err
+			}
+
+			continue
+		}
+
 		if device.PushType != proxyKind {
 			continue
 		}
@@ -66,7 +75,7 @@ func (p *Provider) post(ctx context.Context, device model.Device, msg outgoing) 
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(msg.body))
 	if err != nil {
-		return fmt.Errorf("build proxy request: %w", err)
+		return errors.New("build proxy request: invalid proxy url")
 	}
 
 	request.Header.Set("Content-Type", "application/json")
@@ -76,6 +85,12 @@ func (p *Provider) post(ctx context.Context, device model.Device, msg outgoing) 
 
 	resp, err := p.client.Do(request)
 	if err != nil {
+		// url.Error prints the full URL, and the device token in it is a secret.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+
 		p.log.Error("WEBPUSH_FAILED", slog.String("app_id", device.AppID), slog.Any("error", err))
 
 		return err
